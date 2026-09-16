@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "coop-predictive-slam"
 version = "0.1.0"
-description = "Cooperative Active SLAM for Heterogeneous Autonomous Marine Vehicles"
+description = "Reusable marine robotics experiments, mapping adapters, and evaluation"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

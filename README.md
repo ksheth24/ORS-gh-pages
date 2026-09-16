@@ -1,35 +1,53 @@
 # coop-predictive-slam
 
-Decentralized multi-robot Active Neural SLAM with Graph Neural Network (GNN) spatial coordination for heterogeneous marine surface vessels.
+Reusable marine robotics experiments, starting with **two Stinger tugs in one
+Gazebo world using stinger-software**. Simulation and analysis initially run
+centrally in the existing ROS 2/qix development environment.
 
-Grounded in **I-GBNet** (Tzes et al., ICRA 2023), **Active Neural SLAM** (Chaplot et al., ICLR 2020), and **Capability-Aware Coordination** (Howell et al., CoRL 2023).
+This repository is being repurposed from an exploratory GNN/SLAM scaffold.
+The new directories contain plans and ownership notes only. The two-tug launch,
+recording pipeline and mapping baseline are **not implemented yet**.
 
-## Architecture
+## Start here
 
-```
-coop-predictive-slam/
-├── common/             # Types (VesselState, RobotNode, GraphMessage, CandidateAction)
-├── envs/               # 2D marine sim, 3-DOF kinematics, dynamic communication graphs E
-├── estimation/         # GTSAM factor graph landmark SLAM backend
-├── models/             # NeuralSLAM_GNN (spatial message passing + action readout head)
-├── planning/           # GNNActivePlanner (cooperative trajectory optimization)
-├── scripts/            # Data collection & training entry points
-└── data/               # Generated datasets (.npz)
-```
+1. [Two-Stinger milestone](experiments/two_stingers/README.md)
+2. [Draft issues and student allocation](docs/issues.md)
+3. Student prerequisites: [ROS Tutorial](https://github.com/gt-marine-robotics-group/ROS_Tutorial),
+   especially topics, coordinate frames, simulation and localization.
 
-## Quickstart
+Use the existing Stinger or tutorial qix stack. No new installation is needed
+for this scaffold. The existing Python dependency list belongs to exploratory
+code; it is not the required installation path for the Stinger milestone.
 
-```bash
-# Setup virtual environment
-uv venv .venv --python 3.12
-source .venv/bin/activate
-uv pip install -e .
+## Structure and ownership
 
-# Run synthetic data collection
-python scripts/generate_synthetic_dataset.py
-```
+| Directory | Responsibility |
+| --- | --- |
+| `experiments/two_stingers/` | Milestone; future fleet/run configuration |
+| `launch/` | Future thin launch composition over vehicle software |
+| `mapping/` | Future baseline and external algorithm adapters |
+| `evaluation/` | Future offline metrics and reports |
+| `datasets/` | Recording/replay contract; future dataset manifests |
+| `tests/fixtures/` | Future tiny deterministic offline samples |
+| `docs/` | Draft issues and reproduction documentation |
 
-## Physical Platforms
+Descriptions, drivers, controllers and generic namespace fixes belong in
+stinger-software. Reuse its worlds and meshes. Aaron and lab maintainers
+coordinate upstream fixes, including qix, Lyoko and ASDL vehicle packages when
+needed. Lyoko and BlueBoat software are not prerequisites for the first demo.
 
-- **3-ft ASV (`HULL_3FT` / `gt-bbx`)**: High inertia, elevated sensor mast ($z \approx 0.6\text{ m}$), stable open-water anchor.
-- **18-in Stinger Tug (`HULL_18IN` / `stinger-software`)**: Waterline sensor ($z \approx 0.1\text{ m}$), high agility, prone to bow spray at surge $u > 1.0\text{ m/s}$.
+Keep simulator geometry, estimated maps and evaluation truth distinct.
+Known-pose mapping is not SLAM. Multi-robot collection does not imply distributed
+computation. No learned representation or action-conditioned world model is
+selected. Simulated sensors do not establish the physical sensor inventory.
+
+## Existing exploratory code
+
+`common/`, `envs/`, `estimation/`, `models/`, `planning/`, `scripts/` and
+`data/` remain in place. Their synthetic vessel parameters, GNN and GTSAM wrapper
+are exploratory work, not a validated hardware model or the architecture of the
+new pipeline. In particular, `envs/sim_marine.py` is not Gazebo.
+
+Store bags, generated maps, results and weights outside ordinary Git history.
+Commit small fixtures, configuration and manifests with checksums and artifact
+locations. See [dataset conventions](datasets/README.md).
