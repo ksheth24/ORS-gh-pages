@@ -45,29 +45,43 @@ The commit [d552441 spawn change](https://github.com/ksheth24/stinger-software/c
       https://github.com/ksheth24/stinger-software.git`; `git fetch ksheth`;
       `git cherry-pick d552441f22b96636bbaed22d520b4107d5793cad`). Drop the stray
       `__pycache__/*.pyc` files from the cherry-pick.
-- [ ] Record the environment: qixstack revision, image identity, ROS 2 Jazzy /
-      Gazebo versions, mounted source paths, and exact build + launch commands.
+- [ ] Note the branch/commit SHA and the exact build + launch commands so another
+      student can reproduce it (qix/ROS/Gazebo versions are already pinned in
+      `qixstack.toml`).
 - [ ] Build and `ros2 launch stinger_bringup vehicle_sim.launch.py`; confirm two
       hulls at (0,0) and (0,5) and that a clean restart reproduces it.
-- [ ] Write the gap list with attached command output: what is already distinct
-      (models `stinger_1`/`stinger_2`, `robot_state_publisher` namespaces via
-      `ros2 node list`) vs. still shared.
+- [ ] Fill in the gap table below by running each command and pasting its output.
+
+### The gap list (the deliverable)
+For each interface, run the command, paste the output, and mark **isolated** or
+**shared**. A verdict must cite what the output shows — not just that a topic
+exists. This table becomes the scope of #2.
+
+| Interface | Command | Expected now | Verdict |
+| --- | --- | --- | --- |
+| Gazebo models | `gz model --list` (or the sim model list) | `stinger_1`, `stinger_2` | isolated |
+| ROS nodes | `ros2 node list` | `/stinger_1/robot_state_publisher`, `/stinger_2/...` | isolated |
+| Lidar topic | `ros2 topic list \| grep scan` | only `/stinger/laser/scan` (one topic, both boats) | shared |
+| IMU topic | `ros2 topic list \| grep imu` | only `/stinger/imu/data` | shared |
+| GPS topic | `ros2 topic list \| grep gps` | only `/stinger/gps/fix` | shared |
+| Camera topic | `ros2 topic list \| grep image` | only `/stinger/camera_0/image_raw` | shared |
+| Scan header frame | `ros2 topic echo /stinger/laser/scan --field header.frame_id --once` | `lidar` (unprefixed — cannot tell which boat) | shared |
+| TF tree | `ros2 run tf2_tools view_frames` | two publishers writing the same `base_link`/`lidar`/`imu_link`/`gps_link` | shared |
+| Thrust command | `ros2 topic list \| grep cmd_thrust` | only `/stinger/thruster_{port,stbd}/cmd_thrust` → gz `/model/stinger/joint/prop_joint_*/cmd_thrust` | shared |
+| Command routing | `ros2 topic pub --once /stinger/thruster_port/cmd_thrust std_msgs/msg/Float64 "{data: 20.0}"` and watch the sim | both hulls react (no per-boat routing) | shared |
+| Ground truth | `ros2 topic list \| grep ground_truth` | only `/ground_truth/odometry` | shared |
+| Localization | read `vehicle_sim.launch.py` | include commented out (`# TODO: after section 4`) | off |
 
 ### Requirements
-- [ ] Shared sensor topics documented: both boats publish the single `stinger/...`
-      topics from `components/sensors.xacro` — `stinger/laser/scan`,
-      `stinger/imu/data`, `stinger/gps/fix`, `stinger/camera_0/image_raw` (no
-      `/stinger_1/...`), shown via `ros2 topic list`.
-- [ ] Shared TF frames documented: both publishers emit identical unprefixed
-      frames (`base_link`, `hull_link`, `lidar`, `imu_link`, `gps_link`,
-      `thruster_port/stbd`), shown via `ros2 run tf2_tools view_frames`.
-- [ ] Shared command/plugin endpoints documented: thruster joints
-      `prop_joint_port/stbd`, bridge `/model/stinger/joint/prop_joint_*/cmd_thrust`,
-      single `/ground_truth/odometry` from `/model/stinger/odometry_with_covariance`.
-- [ ] Localization state documented: the include in `vehicle_sim.launch.py` is
-      commented out.
-- [ ] Two hulls spawn in one world and restart cleanly; run instructions and
-      source revisions attached. The gap table is referenced by #2.
+- [ ] Two hulls spawn in one world and a clean restart reproduces it.
+- [ ] The gap table above is filled in with pasted command output for every row.
+- [ ] Sensor rows prove the **header frame** problem, not just topic names: the
+      echoed `header.frame_id` is unprefixed, so a consumer cannot attribute a scan
+      to a specific boat.
+- [ ] The command-routing row proves cross-talk: one published thrust moves both
+      hulls. Return thrust to zero afterward.
+- [ ] Branch/commit SHA and launch command attached. The gap table is referenced
+      by #2 as its concrete scope.
 
 ## Issue 2 — Isolate Stinger topics, frames, and control
 
