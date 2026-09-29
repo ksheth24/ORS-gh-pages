@@ -12,10 +12,10 @@ setting dates. Hardware inventory can proceed alongside simulation work.
 
 | ID | Draft title | Repository | Depends on | Estimate | Milestone |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Reproduce the current two-Stinger simulation | coop-slam | — | 0.5–1 day | Independent boats |
+| 1 | Reproduce and characterize the current two-Stinger sim | stinger-software (branch) | — | 0.5–1 day | Independent boats |
 | 2 | Isolate Stinger topics, frames, and control | stinger-software + linked coop-slam PR | 1 | 2–4 days | Independent boats |
 | 3 | Record and replay mapping inputs | coop-slam | 1; 2 for fleet bag | 1–2 days | Simulation map |
-| 4 | Implement a pose-fed laser occupancy-grid mapper | coop-slam | Analytic fixture; 3 for integration | 2–4 days | Simulation map |
+| 4 | Implement a pose-fed laser occupancy-grid mapper | coop-slam | Analytic fixture (start in parallel); 2 for input contract; 3 for integration | 2–4 days | Simulation map |
 | 5 | Evaluate and combine two boats' maps | coop-slam | 2, 3, 4 | 2–3 days | Simulation map |
 | 6 | Validate physical Stinger sensors and control interface | stinger-software | Lab access; 2 for interface parity | 1–2 days plus repairs | Field readiness |
 | 7 | Integrate namespaced MAVROS with Stinger SITL | stinger-software | 2; autopilot architecture decision | 3–6 days | Autopilot path |
@@ -28,69 +28,141 @@ If adopting an autopilot, complete 7 and its hardware integration before using
 that backend in 8. Then complete 9. Lyoko migration and cooperative SLAM follow
 these milestones rather than blocking them.
 
-## Issue 1 — Reproduce the current two-Stinger simulation
+## Issue 1 — Reproduce and characterize the current two-Stinger sim
 
-**Repository:** coop-slam. **Suggested owner:** student who implemented spawning.
+**Repository:** stinger-software (`multi-vehicle` branch) + notes in coop-slam.
+**Milestone:** Independent boats. **Estimate:** 0.5–1 day. **Depends on:** none.
+**Suggested owner:** student who implemented spawning.
 
-The existing [two-model spawn change](https://github.com/ksheth24/stinger-software/commit/d552441f22b96636bbaed22d520b4107d5793cad)
-creates distinct models and namespaces robot-description publishers. Establish
-what works before extending it.
+The [`d552441` spawn change](https://github.com/ksheth24/stinger-software/commit/d552441f22b96636bbaed22d520b4107d5793cad)
+(+43/-3, from the ksheth24 fork) parameterizes `stinger_description/launch/spawn.launch.py`
+with `robot_name`/`x`/`y`/`z`, namespaces the `robot_state_publisher`, and calls the
+spawn twice from `stinger_bringup/launch/vehicle_sim.launch.py` as `stinger_1` at
+(0,0) and `stinger_2` at (0,5). This places two hulls in one world but does **not**
+isolate them. This issue reproduces that state and produces an evidence-backed gap
+list that becomes the scope of Issue 2. No new isolation work here.
 
-- [ ] Record repository URLs/SHAs, local changes, qix/image identity, ROS/Gazebo
-      versions, mounted source paths, and exact build/launch commands.
-- [ ] Run the student's branch and show both boats. Inspect scans, frames, and
-      command routes; distinguish verified behavior from remaining work.
-- [ ] Agree on the integration branch that combines spawn changes with the
-      working development environment. Preserve contribution authorship.
-- [ ] Confirm `ros2 pkg prefix stinger_bringup` resolves to the intended build.
+**Setup:**
 
-**Acceptance:** another student reproduces the launch after restart and can
-identify the boat responsible for each observed stream or document its collision.
-Attach the run instructions and source revisions to the issue/PR.
+- [ ] Create branch `multi-vehicle` off `main` on the org repo. Cherry-pick
+      `d552441` from the fork so Keshav stays as commit author:
+      `git remote add ksheth https://github.com/ksheth24/stinger-software.git`
+      `git fetch ksheth`; `git checkout -b multi-vehicle origin/main`;
+      `git cherry-pick d552441f22b96636bbaed22d520b4107d5793cad`.
+      Drop the stray `__pycache__/*.pyc` files from the cherry-pick.
+- [ ] Record the environment: qixstack revision, image identity, ROS 2 Jazzy /
+      Gazebo versions, mounted source paths, and exact build + launch commands.
+
+**Reproduce:**
+
+- [ ] Build and `ros2 launch stinger_bringup vehicle_sim.launch.py`. Confirm two
+      hulls at (0,0) and (0,5) and that a clean restart reproduces it.
+
+**Characterize the gaps (the real deliverable — attach command output):**
+
+- [ ] Already distinct: two models (`stinger_1`,`stinger_2`) and two
+      `robot_state_publisher` nodes under `/stinger_1`,`/stinger_2` (`ros2 node list`).
+- [ ] Shared sensor topics: both boats publish the single `stinger/...` topics baked
+      into `components/sensors.xacro` — `stinger/laser/scan`, `stinger/imu/data`,
+      `stinger/gps/fix`, `stinger/camera_0/image_raw` (`ros2 topic list`; note no
+      `/stinger_1/...`).
+- [ ] Shared TF frames: both publishers emit identical unprefixed frames
+      (`base_link`, `hull_link`, `lidar`, `imu_link`, `gps_link`,
+      `thruster_port/stbd`). Show the collision with `ros2 run tf2_tools view_frames`.
+- [ ] Shared command/plugin endpoints: thruster joints `prop_joint_port/stbd`, bridge
+      `/model/stinger/joint/prop_joint_*/cmd_thrust`, single `/ground_truth/odometry`
+      from `/model/stinger/odometry_with_covariance`. Confirm `stinger_sim/config/bridge.yml`
+      still references model `stinger`.
+- [ ] Localization off: the include in `vehicle_sim.launch.py` is commented
+      (`# TODO: Uncomment after completing section 4`).
+
+**Acceptance:** two hulls spawn in one world and restart cleanly; a written gap
+table (with attached command output) lists distinct vs. still-shared streams
+(sensor topics, TF frames, thruster endpoints, ground-truth odometry,
+localization). That table is referenced by Issue 2. Attach run instructions and
+source revisions.
 
 ## Issue 2 — Isolate Stinger topics, frames, and control
 
-**Repository:** stinger-software; fleet launch/checker in a linked coop-slam PR.
-**Suggested owner:** student who implemented spawning.
+**Repository:** stinger-software (`multi-vehicle` branch); fleet launch + checker
+in a linked coop-slam PR. **Milestone:** Independent boats. **Estimate:** 2–4 days.
+**Depends on:** #1. **Suggested owner:** student who implemented spawning.
 
-Continue the existing spawn work. Changing model/node names does not change
-sensor frame strings, absolute topic names, or Gazebo plugin endpoints.
+`d552441` renames models and namespaces the description publishers, but a ROS
+namespace does **not** rewrite: SDF `gz_frame_id` strings, the `<topic>` values in
+`components/sensors.xacro`, URDF link/joint names, or Gazebo plugin
+`joint_name`/`link_name` references. Those are hardcoded to a single `stinger` /
+unprefixed identity. This issue threads a `frame_prefix` (and matching model name)
+through the description, bridge, and drivers so both boats produce genuinely
+separate frames, topics, and command endpoints.
 
-**Read these files first:**
+**Read first (reference implementations):**
 
 - `asdl-blueboat/asdl_blueboat_description/urdf/asdl_blueboat.urdf.xacro`:
-  follow the namespace into links, joints, and macro arguments.
+  how a namespace/prefix flows into links, joints, and macro args.
 - `asdl-blueboat/asdl_blueboat_bringup/launch/bringup.launch.py`:
-  resolve configuration and apply `GroupAction` + `PushRosNamespace` once.
-- `asdl-blueboat-ext/asdl_blueboat_ext_bringup/asdl_blueboat_ext_bringup/load_lidar_config.py`:
-  see `patch_runtime_params`, which explicitly sets the sensor `frame_id`.
+  resolving config and applying `GroupAction` + `PushRosNamespace` once per vehicle.
+- `asdl-blueboat-ext/asdl_blueboat_ext_bringup/asdl_blueboat_ext_bringup/load_lidar_config.py`
+  (`patch_runtime_params`): explicitly setting a sensor `frame_id` at runtime.
+
+**Current hardcoded identities to parameterize:**
+
+| File | Hardcoded now | Needs to become |
+| --- | --- | --- |
+| `components/sensors.xacro` | `<topic>stinger/laser/scan</topic>`, `stinger/imu/data`, `stinger/gps/fix`, `stinger/camera_0/image_raw`; `gz_frame_id` = `lidar`/`imu_link`/`gps_link` | `${prefix}/...` topics and prefixed `gz_frame_id` |
+| `stinger_base.xacro` | links `base_link`,`hull_link`,`hull_port/stbd_link`; hydro/odometry plugins `<link_name>base_link</link_name>` | prefixed link names + prefixed plugin `link_name` |
+| `components/thrusters.xacro` | links `thruster_${id}`,`propeller_${id}`; plugin `<joint_name>prop_joint_${id}</joint_name>` | prefixed link/joint names; plugin joint matches |
+| `stinger_tug.urdf.xacro` | `base_link`, `hull_joint` | accept `prefix` arg, pass into `stinger_base` macro |
+| `stinger_sim/config/bridge.yml` | model `stinger`, `/model/stinger/joint/prop_joint_*/cmd_thrust`, `/ground_truth/odometry` | per-model generated entries; separate clock bridge |
+| `stinger_bringup/launch/localization.launch.py` | `robot_state_publisher` (no ns), navsat remaps `/stinger/imu/relative`,`/stinger/gps/fix` | namespaced, per-boat topics/frames |
+| `stinger_bringup/stinger_bringup/imu_republisher.py` | subs `/stinger/imu/data`, pubs `/stinger/imu/relative`, hardcoded `target_frame='base_link'` | parameterized in/out topics + target frame |
 
 **Implementation:**
 
-- [ ] Add a per-vehicle launch with model name, ROS namespace, frame prefix,
-      spawn pose, simulation time, and optional localization. Keep world/clock
-      startup separate and preserve the original single-boat launch interfaces.
-- [ ] Update `stinger_description/urdf/stinger_tug.urdf.xacro`,
-      `models/stinger_base/stinger_base.xacro`, and `components/sensors.xacro`
-      and `components/thrusters.xacro`. Pass names through macros and update
-      links/joints, plugin references, sensor topics, and sensor header frames.
-- [ ] Generate per-boat entries from `stinger_sim/config/bridge.yml`. Match
-      each thruster destination to its actual Gazebo model/plugin namespace and
-      joint name. Give each boat its own ground-truth odometry topic.
-- [ ] Parameterize localization, `imu_republisher.py`, and controller endpoints.
-      Use one robot-state publisher per boat; avoid duplicate dynamic TF edges.
-- [ ] Add a fleet launch in coop-slam: one world/clock, two vehicle instances at
-      fixed poses. Add a bounded checker with a machine-readable pass/fail result.
+- [ ] Extend `spawn.launch.py` args (already has `robot_name`,`x`,`y`,`z`) with
+      `frame_prefix` and `use_sim_time`. Factor the two inline spawns in
+      `vehicle_sim.launch.py` into one reusable per-vehicle include. Keep
+      world/clock startup separate; preserve single-boat defaults (`robot_name=stinger`,
+      empty prefix).
+- [ ] Thread `prefix` through `stinger_tug.urdf.xacro` → `stinger_base` macro →
+      `sensors.xacro`/`thrusters.xacro`. Prefix every `link`/`joint` `name`,
+      `parent`/`child`, and plugin `link_name`/`joint_name` (`prop_joint_${id}`).
+      Prefix each sensor `<topic>` and `gz_frame_id`. Expand the xacro for two
+      prefixes and diff — no frame or topic string may collide.
+- [ ] Regenerate `bridge.yml` per instance (or template it): `/{robot}/laser/scan`,
+      imu/gps/camera likewise; thruster ROS `/{robot}/thruster_{port,stbd}/cmd_thrust`
+      ↔ gz `/model/{model_name}/joint/prop_joint_{id}/cmd_thrust`; ground truth
+      `/ground_truth/{robot}/odometry`. Split the `/clock` bridge into a world-level
+      file started once, not per boat.
+- [ ] Parameterize `imu_republisher.py` (in/out topics + `target_frame` as ROS
+      params) and `localization.launch.py` (per-boat namespace, EKF/navsat topics,
+      frames `{robot}/odom`,`{robot}/base_link`). One `robot_state_publisher` per
+      boat; no duplicate dynamic TF edges. Keep `/tf`,`/tf_static` shared with unique
+      frame IDs. Do not publish ground truth as estimated TF.
+- [ ] In coop-slam: add `ros/coop_slam_ros/` with `launch/two_stingers.launch.py`
+      (one world + one clock bridge, then the per-vehicle include twice) and
+      `experiments/two_stingers/fleet.yaml` (per-boat model/namespace/prefix/pose).
+      Add `scripts/check_two_stingers.py`: a bounded checker that times out, returns
+      nonzero on failure, and writes a machine-readable pass/fail report.
 
 **Acceptance:**
 
-- [ ] Separate laser, IMU, GPS, and camera streams have correct per-boat headers.
-- [ ] Each scan resolves to its own body frame at acquisition time.
-- [ ] Commands reach only the intended Gazebo endpoints, tested both ways;
-      passive drift of the other boat is allowed. Return commands to zero.
-- [ ] Per-boat localization consumes only its own sensors and publishes separate poses.
-- [ ] Repeat with alpha/bravo, and with a model name different from its ROS namespace.
-- [ ] Pass after two clean restarts; preserve the original single-boat command.
+- [ ] Laser/IMU/GPS/camera arrive on `/{robot}/...` with correct per-boat header
+      frames (check headers, not just topic existence).
+- [ ] Each scan resolves its sensor→body TF at its own acquisition timestamp.
+- [ ] Command boat 1's thrusters, then boat 2's, ROS-side and at the gz endpoint;
+      only the intended endpoint reacts. Passive drift allowed; return thrust to zero.
+- [ ] With localization on, each boat's EKF consumes only its own sensors and
+      publishes its own `/{robot}/odometry/filtered` and `{robot}/odom`→`{robot}/base_link` TF.
+- [ ] Repeat with names `alpha`/`bravo`, and with a model name that differs from its
+      ROS namespace.
+- [ ] Passes after two clean restarts; `ros2 launch stinger_bringup vehicle_sim.launch.py`
+      still produces the original single-boat names/topics/frames.
+
+**Pitfalls:** including the full single-boat launch twice starts two worlds.
+`gz_frame_id` and plugin `joint_name` are baked into the SDF — a ROS namespace
+alone won't change them. The thruster plugin binds to `prop_joint_{id}` on a
+model-scoped joint, so the gz bridge topic must target the correct `/model/{model_name}/...`.
 
 ## Issue 3 — Record and replay mapping inputs
 
@@ -116,6 +188,16 @@ outside Git.
 ## Issue 4 — Implement a pose-fed laser occupancy-grid mapper
 
 **Repository:** coop-slam. **Suggested owner:** mapping student.
+
+**Sequencing (follow-up to the two-boat sim):** this issue does not have to wait
+for Issues 1–2 to finish. Start immediately against the analytic scan/pose
+fixture from Issue 3 (build the ROS-independent grid + a unit test on a known
+wall). The mapper only touches the live sim at the integration step, where it
+consumes the isolated per-boat interface that Issue 2 delivers: a namespaced
+`/{robot}/laser/scan` with a per-boat header frame, the static body→lidar TF,
+and a timestamped boat pose (Gazebo ground-truth first, estimated later in
+Issue 5). Freeze that input contract with Issue 2 so both tracks can proceed in
+parallel and meet at integration.
 
 **References:**
 
