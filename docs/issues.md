@@ -13,6 +13,10 @@ designate work tracks, not assigned individuals.
 | B1 | P1 / M3 | Student 4 | This repo | D1 fixture |
 | V1 | P1 / M3 | Student 4; student 3 reviews | This repo | B1; D1/S2 for integration |
 | H1 | Parallel hardware work | Student 1 | stinger-software / lab docs | Lab access |
+| H2 | Field interface | Student 1 + maintainer | stinger-software | H1; S1 interface |
+| F1 | One-boat field mapping | Students 1 + 3 + 4 | This repo; stinger-software | H2, D1, B1 |
+| M4 | Common-frame simulation mapping | Student 4 + maintainer | This repo | B1, V1, S2 recording |
+| F2 | Two-boat field mapping | Students 1 + 3 + 4 | This repo; stinger-software | F1 on both boats; M4 fusion interface |
 
 S1/S2, D1's offline fixture, and H1 can progress independently. Mapping and
 evaluation start on the fixture before fleet simulation is complete.
@@ -35,6 +39,9 @@ branch while the current manifest requested public main. Installing this repo's
 Python dependencies does not create the ROS environment.
 
 ## S1 — Parameterize Stinger instances while preserving single-tug defaults
+
+Expanded student assignment: [Stinger namespacing task](stinger-namespacing-task.md),
+including the reviewed Keshav fork, gt-bbx references, and pass/fail checks.
 
 **Prerequisites:** ROS topics/TF/xacro fundamentals; E1 for runtime checks.
 
@@ -152,3 +159,50 @@ neutral/timeout checks and water testing.
 localization configuration and stinger_controller/. Existing PID values and
 synthetic hull assumptions are not validated hardware tuning. Identify the
 actual boat and calibration used for each recorded observation.
+
+## H2 — Match hardware to the per-boat ROS interface
+
+**Deliverables:** parameterized hardware drivers, measured extrinsics, validated
+heading/timestamps, and one documented motor command path with explicit units,
+neutral, saturation, timeout, and manual stop behavior. Follow the
+[field implementation guide](field-mapping.md#h2-make-hardware-obey-the-same-per-boat-interface).
+
+**Acceptance:** the hardware produces the same mapping message types and frame
+relationships as simulation after restart. Resolve the motor/controller topic
+mismatch and validate force-versus-PWM conversion under existing lab procedures.
+Simulation-only validation does not complete this task.
+
+## F1 — Reproduce an offline map from one physical boat
+
+**Deliverables:** a finalized onboard bag, boat/calibration/environment manifest,
+quality report, mapper configuration, saved map, and evaluation against available
+independent field references. Use the same B1 mapper with estimated poses.
+
+**Acceptance:** another student reproduces the map without hardware connected;
+missing/late measurements are quantified, playback sends no motor commands,
+and the report distinguishes independent accuracy measurements from consistency
+or visual inspection. Autonomous control is not required for the first recording.
+See [the F1 sequence](field-mapping.md#f1-one-boat-one-recording-one-offline-map).
+
+## M4 — Fuse two boats' observations in a common simulation map
+
+**Deliverables:** an explicit common-frame convention, per-boat transforms into
+it, and a combined map generated from original scans with each scan used once.
+Keep oracle-aligned and estimated-aligned experiments separately labeled.
+
+**Acceptance:** compare the combined map with individual maps on the same run;
+report geometry error/coverage, pose/alignment assumptions, and dropped scans.
+Truth removal does not affect estimated-mode mapping. Merely renaming both local
+frames to map does not pass. This is supplied-pose cooperative mapping, not yet
+joint cooperative SLAM.
+
+## F2 — Reproduce common-frame mapping from two physical boats
+
+**Deliverables:** one onboard recording per boat, unique topic/frame identities,
+measured clock offset/drift, a common datum and heading convention, per-boat
+maps, and an offline combined map through the M4 fusion interface.
+
+**Acceptance:** verify a known relative separation/orientation, preserve original
+timestamps under one replay clock, and reproduce the maps from the recordings.
+Document network gaps, uncertainty, and available independent reference geometry.
+See [the F2 sequence](field-mapping.md#f2-two-boats-in-one-geographic-frame).
