@@ -11,3 +11,23 @@ dist/
 htmlcov/
 *.npz
 !data/.gitkeep
+
+# Experiment outputs and downloaded artifacts; keep small manifests in Git.
+/datasets/raw/
+/datasets/derived/
+/results/
+/weights/
+/artifacts/
+*.bag
+*.db3
+*.db3-shm
+*.db3-wal
+*.mcap
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.tlog
+/install/
+/log/
