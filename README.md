@@ -32,12 +32,3 @@ read directly from the simulator. They let us test the mapper before evaluating
 localization errors. Mapping with supplied poses is the first baseline; joint
 pose estimation and cross-boat loop closures are a later cooperative-SLAM task.
 
-## Implementation ownership
-
-Vehicle changes go to `stinger-software`; experiment and mapping changes go to
-`coop-slam`. Use the BlueBoat repositories as references, not dependencies to
-copy wholesale. Agree on one Stinger integration revision and link related PRs.
-
-The [draft issues](DRAFT_ISSUES.md) include dependencies, effort estimates,
-reference files, implementation steps, and acceptance criteria. They have not
-been published to GitHub. Create code folders when their implementation begins.
