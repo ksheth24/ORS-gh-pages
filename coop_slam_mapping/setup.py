@@ -17,8 +17,6 @@ setup(
     description='Mapping nodes for cooperative Stinger experiments.',
     license='TODO: License declaration',
     entry_points={
-        'console_scripts': [
-            'smoke = coop_slam_mapping.smoke:main',
-        ],
+        'console_scripts': [],
     },
 )
