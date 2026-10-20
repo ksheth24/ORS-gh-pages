@@ -19,7 +19,6 @@ setup(
     license='TODO: License declaration',
     entry_points={
         'console_scripts': [
-            'smoke = coop_slam_mapping.smoke:main',
             'python_grid = coop_slam_mapping.python_grid:main',
         ],
     },

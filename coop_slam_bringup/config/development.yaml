@@ -1,3 +1,0 @@
-mapping_smoke:
-  ros__parameters:
-    message: "coop_slam_mapping is running from the development launch."
