@@ -2,6 +2,8 @@
 
 Follow the [Stinger `multi-vehicle` README](https://github.com/gt-marine-robotics-group/stinger-software/blob/multi-vehicle/README.md) for container setup and simulation commands.
 
+For physical tug access, follow the [remote development README](docs/remote-development/README.md) for power, Ethernet, Tailscale, and SSH setup.
+
 | Repository | Purpose |
 | --- | --- |
 | [Stinger](https://github.com/gt-marine-robotics-group/stinger-software/tree/multi-vehicle) | Vehicle description, sensors, control, and localization. Use `multi-vehicle` (`a949dfd` inspected). |
