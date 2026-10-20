@@ -11,6 +11,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='Cooperative mapping maintainers',
     maintainer_email='maintainer@example.com',
@@ -19,6 +20,7 @@ setup(
     entry_points={
         'console_scripts': [
             'smoke = coop_slam_mapping.smoke:main',
+            'python_grid = coop_slam_mapping.python_grid:main',
         ],
     },
 )
