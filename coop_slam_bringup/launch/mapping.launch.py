@@ -3,6 +3,7 @@ from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
+from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 
@@ -10,6 +11,9 @@ def generate_launch_description() -> LaunchDescription:
     backend = LaunchConfiguration("backend")
     use_sim_time = LaunchConfiguration("use_sim_time")
     bringup_share = FindPackageShare("coop_slam_bringup")
+    rviz_config = PathJoinSubstitution(
+        [bringup_share, "config", "mapping.rviz"]
+    )
 
     return LaunchDescription(
         [
@@ -23,6 +27,31 @@ def generate_launch_description() -> LaunchDescription:
                 "use_sim_time",
                 default_value="true",
                 description="Use simulation time for the selected mapping backend",
+            ),
+            Node(
+                package="coop_slam_mapping",
+                executable="ground_truth_tf",
+                name="ground_truth_tf",
+                output="screen",
+                parameters=[{"use_sim_time": use_sim_time}],
+            ),
+            Node(
+                package="tf2_ros",
+                executable="static_transform_publisher",
+                name="base_footprint_to_base_link",
+                arguments=[
+                    "0", "0", "0", "0", "0", "0", "1",
+                    "stinger/base_footprint", "base_link",
+                ],
+                output="screen",
+            ),
+            Node(
+                package="rviz2",
+                executable="rviz2",
+                name="mapping_visualizer",
+                output="screen",
+                arguments=["-d", rviz_config],
+                parameters=[{"use_sim_time": use_sim_time}],
             ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(

@@ -23,23 +23,6 @@ def generate_launch_description() -> LaunchDescription:
                 description="Use simulation time for the costmap and lifecycle manager",
             ),
             Node(
-                package="coop_slam_mapping",
-                executable="ground_truth_tf",
-                name="ground_truth_tf",
-                output="screen",
-                parameters=[{"use_sim_time": use_sim_time}],
-            ),
-            Node(
-                package="tf2_ros",
-                executable="static_transform_publisher",
-                name="base_footprint_to_base_link",
-                arguments=[
-                    "0", "0", "0", "0", "0", "0", "1",
-                    "stinger/base_footprint", "base_link",
-                ],
-                output="screen",
-            ),
-            Node(
                 package="nav2_costmap_2d",
                 executable="nav2_costmap_2d",
                 name="costmap",

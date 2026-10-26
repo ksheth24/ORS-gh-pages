@@ -24,23 +24,6 @@ def generate_launch_description() -> LaunchDescription:
             ),
             Node(
                 package="coop_slam_mapping",
-                executable="ground_truth_tf",
-                name="ground_truth_tf",
-                output="screen",
-                parameters=[{"use_sim_time": use_sim_time}],
-            ),
-            Node(
-                package="tf2_ros",
-                executable="static_transform_publisher",
-                name="base_footprint_to_base_link",
-                arguments=[
-                    "0", "0", "0", "0", "0", "0", "1",
-                    "stinger/base_footprint", "base_link",
-                ],
-                output="screen",
-            ),
-            Node(
-                package="coop_slam_mapping",
                 executable="scan_to_cloud",
                 name="scan_to_cloud",
                 output="screen",
