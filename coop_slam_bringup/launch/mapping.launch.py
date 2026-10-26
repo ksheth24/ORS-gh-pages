@@ -1,5 +1,5 @@
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
@@ -53,27 +53,32 @@ def generate_launch_description() -> LaunchDescription:
                 arguments=["-d", rviz_config],
                 parameters=[{"use_sim_time": use_sim_time}],
             ),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    PathJoinSubstitution(
-                        [bringup_share, "launch", "nav2_mapping.launch.py"]
-                    )
-                ),
-                condition=IfCondition(
-                    PythonExpression(["'", backend, "' == 'nav2'"])
-                ),
-                launch_arguments={"use_sim_time": use_sim_time}.items(),
-            ),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    PathJoinSubstitution(
-                        [bringup_share, "launch", "octomap_mapping.launch.py"]
-                    )
-                ),
-                condition=IfCondition(
-                    PythonExpression(["'", backend, "' == 'octomap'"])
-                ),
-                launch_arguments={"use_sim_time": use_sim_time}.items(),
+            TimerAction(
+                period=2.0,
+                actions=[
+                    IncludeLaunchDescription(
+                        PythonLaunchDescriptionSource(
+                            PathJoinSubstitution(
+                                [bringup_share, "launch", "nav2_mapping.launch.py"]
+                            )
+                        ),
+                        condition=IfCondition(
+                            PythonExpression(["'", backend, "' == 'nav2'"])
+                        ),
+                        launch_arguments={"use_sim_time": use_sim_time}.items(),
+                    ),
+                    IncludeLaunchDescription(
+                        PythonLaunchDescriptionSource(
+                            PathJoinSubstitution(
+                                [bringup_share, "launch", "octomap_mapping.launch.py"]
+                            )
+                        ),
+                        condition=IfCondition(
+                            PythonExpression(["'", backend, "' == 'octomap'"])
+                        ),
+                        launch_arguments={"use_sim_time": use_sim_time}.items(),
+                    ),
+                ],
             ),
         ]
     )

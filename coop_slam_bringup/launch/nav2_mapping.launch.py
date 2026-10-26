@@ -20,7 +20,7 @@ def generate_launch_description() -> LaunchDescription:
             DeclareLaunchArgument(
                 "use_sim_time",
                 default_value="true",
-                description="Use simulation time for the costmap and lifecycle manager",
+                description="Use simulation time for the costmap",
             ),
             Node(
                 package="nav2_costmap_2d",
@@ -30,19 +30,6 @@ def generate_launch_description() -> LaunchDescription:
                 output="screen",
                 parameters=[params_file, {"use_sim_time": use_sim_time}],
                 remappings=[("costmap", "/baseline/map")],
-            ),
-            Node(
-                package="nav2_lifecycle_manager",
-                executable="lifecycle_manager",
-                name="lifecycle_manager_costmap",
-                output="screen",
-                parameters=[
-                    {
-                        "autostart": True,
-                        "node_names": ["/baseline/costmap"],
-                        "use_sim_time": use_sim_time,
-                    }
-                ],
             ),
         ]
     )
