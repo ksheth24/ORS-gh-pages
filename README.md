@@ -9,6 +9,9 @@ Follow the [Stinger `multi-vehicle` README](https://github.com/gt-marine-robotic
 | [coop-slam](https://github.gatech.edu/ASDL-Robotics/coop-slam) | Mapping, recording, and evaluation. |
 | [Qix](https://github.gatech.edu/ASDL-Robotics/qix) | ROS 2 Jazzy container environment. |
 
+See the [mapping backend run and replay guide](docs/mapping_backends.md) for
+Nav2 and OctoMap commands, configuration, and comparison status.
+
 ## Switching from ros-tutorial
 
 Install the updated Stinger container instead of continuing in `ros-tutorial`. Before reinstalling, save/push changes in Qix-managed checkouts: `--reinstall` recreates the Stinger stack directory.

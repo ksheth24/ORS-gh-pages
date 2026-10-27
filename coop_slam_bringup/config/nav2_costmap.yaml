@@ -1,7 +1,6 @@
 /baseline/costmap:
   ros__parameters:
     use_sim_time: true
-    autostart_node: true
     global_frame: map
     robot_base_frame: base_link
     update_frequency: 5.0
@@ -25,6 +24,7 @@
         data_type: LaserScan
         marking: true
         clearing: true
+        inf_is_valid: false
         obstacle_min_range: 0.05
         obstacle_max_range: 12.0
         raytrace_min_range: 0.05

@@ -31,5 +31,18 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[params_file, {"use_sim_time": use_sim_time}],
                 remappings=[("costmap", "/baseline/map")],
             ),
+            Node(
+                package="nav2_lifecycle_manager",
+                executable="lifecycle_manager",
+                name="lifecycle_manager_costmap",
+                output="screen",
+                parameters=[
+                    {
+                        "autostart": True,
+                        "node_names": ["/baseline/costmap"],
+                        "use_sim_time": use_sim_time,
+                    }
+                ],
+            ),
         ]
     )
