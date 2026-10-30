@@ -2,12 +2,23 @@
 
 Follow the [Stinger `multi-vehicle` README](https://github.com/gt-marine-robotics-group/stinger-software/blob/multi-vehicle/README.md) for container setup and simulation commands.
 
-| Repository | Purpose |
-| --- | --- |
-| [Stinger](https://github.com/gt-marine-robotics-group/stinger-software/tree/multi-vehicle) | Vehicle description, sensors, control, and localization. Use `multi-vehicle` (`a949dfd` inspected). |
-| [Lyoko](https://github.gatech.edu/ASDL-Robotics/lyoko/tree/stinger-support) | Fleet simulation. Use `stinger-support` (`6057287` inspected); integration is pending #7. |
-| [coop-slam](https://github.gatech.edu/ASDL-Robotics/coop-slam) | Mapping, recording, and evaluation. |
-| [Qix](https://github.gatech.edu/ASDL-Robotics/qix) | ROS 2 Jazzy container environment. |
+For physical tug access, follow the [remote development README](docs/remote-development/README.md) for power, Ethernet, Tailscale, and SSH setup.
+
+## Project branches
+
+Use these branches for this project. **`multi-vehicle` is the project's main Stinger branch.**
+
+| Repository | Project branch | Purpose |
+| --- | --- | --- |
+| [Stinger](https://github.com/gt-marine-robotics-group/stinger-software/tree/multi-vehicle) | `multi-vehicle` | Vehicle description, sensors, control, and localization. |
+| [Lyoko](https://github.gatech.edu/ASDL-Robotics/lyoko/tree/stinger-support) | `stinger-support` | Shared-world fleet simulation and the two-Stinger experiment. |
+| [coop-slam](https://github.gatech.edu/ASDL-Robotics/coop-slam/tree/main) | `main` | Mapping, recording, evaluation, and project documentation. |
+
+[Qix](https://github.gatech.edu/ASDL-Robotics/qix) provides the ROS 2 Jazzy container. Stinger's `qixstack.toml` selects Lyoko's `stinger-support` and coop-slam's `main` dependencies. Verify those branches in the checkouts actually mounted into your container; a separate clone under `~/mrg` may not be the Qix-managed checkout.
+
+The coordinated per-boat startup changes are under review in Stinger's [`per_boat_startup` → `multi-vehicle` PR #14](https://github.com/gt-marine-robotics-group/stinger-software/pull/14) and Lyoko's [`experiment_configuration` → `stinger-support` PR #78](https://github.gatech.edu/ASDL-Robotics/lyoko/pull/78). These are feature branches for the review; the project branches above remain the integration targets. Run the combined Lyoko flow after both changes are integrated and validated together.
+
+Hardware bringup is a separate review in Stinger's [`hardware-launch` PR #15](https://github.com/gt-marine-robotics-group/stinger-software/pull/15).
 
 ## Switching from ros-tutorial
 
@@ -29,7 +40,7 @@ rosdep update
 rosdep install --from-paths src --ignore-src --rosdistro "$ROS_DISTRO" -r -y
 ```
 
-Then build and follow Stinger's [multi-boat launch instructions](https://github.com/gt-marine-robotics-group/stinger-software/blob/multi-vehicle/README.md#multi-boat-simulation).
+Then build and follow the standalone multi-boat flow in the [Stinger README](https://github.com/gt-marine-robotics-group/stinger-software/blob/multi-vehicle/README.md). The Lyoko experiment is a separate flow; do not run both world launches together.
 
 ## Known-pose mapping baseline (Python)
 
@@ -92,3 +103,6 @@ RViz: Fixed Frame `map`, Map `/baseline/map` (Durability: Transient Local),
 LaserScan `/stinger/laser/scan` (Reliability: Best Effort). Save at any time with
 `ros2 service call /python_grid/save_map std_srvs/srv/Trigger`; Ctrl-C also saves
 when `save_prefix` is set.
+
+Then build and follow the standalone multi-boat flow in the [Stinger README](https://github.com/gt-marine-robotics-group/stinger-software/blob/multi-vehicle/README.md). The Lyoko experiment is a separate flow; do not run both world launches together.
+
