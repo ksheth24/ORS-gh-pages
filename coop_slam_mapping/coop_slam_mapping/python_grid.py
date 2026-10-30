@@ -174,14 +174,24 @@ class PythonGrid(Node):
             response.success, response.message = False, 'save_prefix parameter is empty'
             return response
         self.step()
-        response.success, response.message = True, f'saved {self.save()}.pgm/.yaml/_manifest.json'
+        try:
+            self.save()
+        except OSError as e:
+            self.get_logger().error(f'saving map to {self.save_prefix} failed: {e}')
+            response.success, response.message = False, f'save failed: {e}'
+            return response
+        response.success, response.message = True, f'saved {self.save_prefix}.pgm/.yaml/_manifest.json'
         return response
 
     def shutdown(self):
         self.step(flush=True)
         self.log_stats()
         if self.save_prefix:
-            self.get_logger().info(f'saved {self.save()}.pgm/.yaml/_manifest.json')
+            try:
+                self.save()
+                self.get_logger().info(f'saved {self.save_prefix}.pgm/.yaml/_manifest.json')
+            except OSError as e:
+                self.get_logger().error(f'saving map to {self.save_prefix} failed: {e}')
 
 
 def main(args=None):

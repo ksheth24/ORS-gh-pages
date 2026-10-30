@@ -147,3 +147,36 @@ def test_save_map_manifest_extra(tmp_path):
     manifest = json.load(open(prefix + '_manifest.json'))
     assert manifest['inputs'] == {'scan_topic': '/s'}
     assert manifest['stats']['dropped_missing_tf'] == 0
+
+def test_dropped_scans_do_not_change_integration_stamps():
+    fx = WALL_FIXTURES[0]
+    scan = make_fixture_scan(fx)
+
+    def lookup(frame_id, stamp):
+        return None if frame_id == 'bad' else static_extrinsic(frame_id, stamp)
+
+    m = make_mapper(lookup=lookup)
+    m.add_pose(9.0, -20.0, -20.0, 0.0)       # off the map until t = 10.2
+    m.add_pose(10.2, -20.0, -20.0, 0.0)
+    m.add_pose(10.4, *fx.boat_pose)          # on the map from t = 10.4
+    m.add_pose(12.0, *fx.boat_pose)
+
+    m.add_scan(10.0, 'lidar', scan)          # dropped: off map
+    m.step(now=10.0)
+    assert m.stats.dropped_off_map == 1
+    assert m.first_integrated is None and m.last_integrated is None
+    assert m.last_processed == 10.0          # still used for ordering
+
+    m.add_scan(11.0, 'lidar', scan)          # integrated
+    m.step(now=11.0)
+    assert m.first_integrated == 11.0 and m.last_integrated == 11.0
+
+    m.add_scan(11.5, 'bad', scan)            # dropped: missing TF
+    m.step(now=11.5)
+    assert m.stats.dropped_missing_tf == 1
+    assert m.first_integrated == 11.0 and m.last_integrated == 11.0
+
+    m.add_scan(10.5, 'lidar', scan)          # older than a processed scan: out of order
+    m.step(now=11.6)
+    assert m.stats.dropped_out_of_order == 1
+    assert m.last_integrated == 11.0

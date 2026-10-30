@@ -40,6 +40,7 @@ class KnownPoseMapper:
         self.pose_stamps: list[float] = []
         self.poses: list[tuple[float, float, float]] = []
         self.ignored_poses = 0            # pose samples not newer than the previous one
+        self.last_processed : float | None = None # newest scan
         self.last_integrated: float | None = None
         self.first_integrated: float | None = None
         self._pending: list = []          # heap of (stamp, seq, frame_id, scan)
@@ -64,7 +65,7 @@ class KnownPoseMapper:
         done = 0
         while self._pending:
             stamp = self._pending[0][0]
-            if self.last_integrated is not None and stamp <= self.last_integrated:
+            if self.last_processed is not None and stamp <= self.last_processed:
                 heapq.heappop(self._pending)
                 self.stats.dropped_out_of_order += 1
                 continue
@@ -79,20 +80,22 @@ class KnownPoseMapper:
             if T_body_from_lidar is None:
                 self.stats.dropped_missing_tf += 1
                 continue
-            if process_scan(self.grid, stamp, scan, self.pose_stamps, self.poses,
-                            T_body_from_lidar, self.config, self.stats):
+            integrated = process_scan(self.grid, stamp, scan, self.pose_stamps, self.poses,
+                                      T_body_from_lidar, self.config, self.stats)
+            self.last_processed = stamp
+            if integrated:
                 done += 1
-            self.last_integrated = stamp
-            if self.first_integrated is None:
-                self.first_integrated = stamp
+                self.last_integrated = stamp
+                if self.first_integrated is None:
+                    self.first_integrated = stamp
         self._prune_poses()
         return done
 
     def _prune_poses(self) -> None:
         # later scans are newer than last_integrated, so keep one sample at or before it
-        if self.last_integrated is None:
+        if self.last_processed is None:
             return
-        i = bisect.bisect_right(self.pose_stamps, self.last_integrated) - 1
+        i = bisect.bisect_right(self.pose_stamps, self.last_processed) - 1
         if i > 1000:
             del self.pose_stamps[:i]
             del self.poses[:i]
