@@ -3,6 +3,8 @@
     scan_topic: /stinger/laser/scan
     cloud_topic: /baseline/scan_cloud
     range_cutoff: 12.0
+    # Keep range_cutoff equal to sensor_model.max_range below.
+    clear_no_return: true
     use_sim_time: true
 
 /octomap_server:

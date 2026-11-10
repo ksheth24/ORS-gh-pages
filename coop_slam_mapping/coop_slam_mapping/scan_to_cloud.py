@@ -1,3 +1,6 @@
+from array import array
+from math import inf, nan
+
 from laser_geometry import LaserProjection
 import rclpy
 from rclpy.node import Node
@@ -11,10 +14,12 @@ class ScanToCloud(Node):
         self.declare_parameter("scan_topic", "/stinger/laser/scan")
         self.declare_parameter("cloud_topic", "/baseline/scan_cloud")
         self.declare_parameter("range_cutoff", 12.0)
+        self.declare_parameter("clear_no_return", False)
 
         scan_topic = self.get_parameter("scan_topic").value
         cloud_topic = self.get_parameter("cloud_topic").value
         self.range_cutoff = float(self.get_parameter("range_cutoff").value)
+        self.clear_no_return = self.get_parameter("clear_no_return").value
         self.projector = LaserProjection()
 
         self.cloud_publisher = self.create_publisher(
@@ -28,9 +33,22 @@ class ScanToCloud(Node):
         )
 
     def scan_callback(self, scan: LaserScan) -> None:
-        # Infinite/no-return beams are intentionally omitted; OctoMap only clears
-        # along rays represented by finite points in this cloud.
-        cloud = self.projector.projectLaser(scan, self.range_cutoff)
+        cutoff = self.range_cutoff
+        if self.clear_no_return and 0.0 < cutoff <= scan.range_max:
+            # OctoMap clips endpoints beyond sensor_model.max_range and only
+            # uses them for clearing. Keep invalid readings such as NaN omitted.
+            clearing_endpoint = cutoff + 0.1
+            scan.ranges = array(
+                "f",
+                (
+                    clearing_endpoint if distance == inf else
+                    (distance if distance < cutoff else nan)
+                    for distance in scan.ranges
+                ),
+            )
+            scan.range_max = max(scan.range_max, clearing_endpoint + 0.1)
+            cutoff = clearing_endpoint + 0.1
+        cloud = self.projector.projectLaser(scan, cutoff)
         self.cloud_publisher.publish(cloud)
 
 
