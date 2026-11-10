@@ -13,6 +13,9 @@
     use_sim_time: true
     filter_ground_plane: false
     sensor_model.max_range: 12.0
+    # Give a clearing ray more weight than a single isolated hit.
+    sensor_model.hit: 0.60
+    sensor_model.miss: 0.38
     pointcloud_min_z: -1.0
     pointcloud_max_z: 2.0
     occupancy_min_z: -1.0
