@@ -15,11 +15,15 @@ class ScanToCloud(Node):
         self.declare_parameter("cloud_topic", "/baseline/scan_cloud")
         self.declare_parameter("range_cutoff", 12.0)
         self.declare_parameter("clear_no_return", False)
+        self.declare_parameter("isolated_hit_range_tolerance", 0.0)
 
         scan_topic = self.get_parameter("scan_topic").value
         cloud_topic = self.get_parameter("cloud_topic").value
         self.range_cutoff = float(self.get_parameter("range_cutoff").value)
         self.clear_no_return = self.get_parameter("clear_no_return").value
+        self.isolated_hit_range_tolerance = (
+            self.get_parameter("isolated_hit_range_tolerance").value
+        )
         self.projector = LaserProjection()
 
         self.cloud_publisher = self.create_publisher(
@@ -34,6 +38,23 @@ class ScanToCloud(Node):
 
     def scan_callback(self, scan: LaserScan) -> None:
         cutoff = self.range_cutoff
+        tolerance = self.isolated_hit_range_tolerance
+        if tolerance > 0.0:
+            hit_limit = min(cutoff, scan.range_max) if cutoff > 0.0 else scan.range_max
+            ranges = scan.ranges
+            filtered = array("f", ranges)
+            for index, distance in enumerate(ranges):
+                if not scan.range_min <= distance < hit_limit:
+                    continue
+                neighbors = ranges[max(0, index - 1):index] + ranges[index + 1:index + 2]
+                if not any(
+                    scan.range_min <= neighbor < hit_limit
+                    and abs(neighbor - distance) <= tolerance
+                    for neighbor in neighbors
+                ):
+                    # An unconfirmed hit provides no evidence of free space.
+                    filtered[index] = nan
+            scan.ranges = filtered
         if self.clear_no_return and 0.0 < cutoff <= scan.range_max:
             # OctoMap clips endpoints beyond sensor_model.max_range and only
             # uses them for clearing. Keep invalid readings such as NaN omitted.

@@ -5,6 +5,8 @@
     range_cutoff: 12.0
     # Keep range_cutoff equal to sensor_model.max_range below.
     clear_no_return: true
+    # A hit needs an adjacent beam within this range difference in meters.
+    isolated_hit_range_tolerance: 0.30
     use_sim_time: true
 
 /octomap_server:
@@ -18,6 +20,8 @@
     # Give a clearing ray more weight than a single isolated hit.
     sensor_model.hit: 0.60
     sensor_model.miss: 0.38
+    # Limit how many free-space observations it takes to clear a stale hit.
+    sensor_model.max: 0.80
     pointcloud_min_z: -1.0
     pointcloud_max_z: 2.0
     occupancy_min_z: -1.0
