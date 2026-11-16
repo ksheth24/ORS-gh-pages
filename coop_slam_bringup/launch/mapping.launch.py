@@ -10,6 +10,7 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description() -> LaunchDescription:
     backend = LaunchConfiguration("backend")
     use_sim_time = LaunchConfiguration("use_sim_time")
+    odometry_topic = LaunchConfiguration("odometry_topic")
     bringup_share = FindPackageShare("coop_slam_bringup")
     rviz_config = PathJoinSubstitution(
         [bringup_share, "config", "mapping.rviz"]
@@ -28,12 +29,20 @@ def generate_launch_description() -> LaunchDescription:
                 default_value="true",
                 description="Use simulation time for the selected mapping backend",
             ),
+            DeclareLaunchArgument(
+                "odometry_topic",
+                default_value="/ground_truth/stinger/odometry",
+                description="Ground-truth odometry topic published by the simulator bridge",
+            ),
             Node(
                 package="coop_slam_mapping",
                 executable="ground_truth_tf",
                 name="ground_truth_tf",
                 output="screen",
-                parameters=[{"use_sim_time": use_sim_time}],
+                parameters=[{
+                    "use_sim_time": use_sim_time,
+                    "odometry_topic": odometry_topic,
+                }],
             ),
             Node(
                 package="tf2_ros",
