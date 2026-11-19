@@ -12,8 +12,10 @@ class GroundTruthTf(Node):
             "odometry_topic", "/ground_truth/stinger/odometry"
         )
         self.declare_parameter("map_frame", "map")
+        self.declare_parameter("child_frame_override", "")
 
         self.map_frame = self.get_parameter("map_frame").value
+        self.child_frame_override = self.get_parameter("child_frame_override").value
         self.tf_broadcaster = TransformBroadcaster(self)
         self.subscription = self.create_subscription(
             Odometry,
@@ -32,7 +34,7 @@ class GroundTruthTf(Node):
         transform = TransformStamped()
         transform.header.stamp = odometry.header.stamp
         transform.header.frame_id = self.map_frame
-        transform.child_frame_id = odometry.child_frame_id
+        transform.child_frame_id = self.child_frame_override or odometry.child_frame_id
         transform.transform.translation.x = odometry.pose.pose.position.x
         transform.transform.translation.y = odometry.pose.pose.position.y
         transform.transform.translation.z = odometry.pose.pose.position.z

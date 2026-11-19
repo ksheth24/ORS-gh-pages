@@ -1,4 +1,4 @@
-/scan_to_cloud:
+/**/scan_to_cloud:
   ros__parameters:
     scan_topic: /stinger/laser/scan
     cloud_topic: /baseline/scan_cloud

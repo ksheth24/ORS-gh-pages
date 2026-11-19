@@ -13,12 +13,14 @@ class ScanToCloud(Node):
         super().__init__("scan_to_cloud")
         self.declare_parameter("scan_topic", "/stinger/laser/scan")
         self.declare_parameter("cloud_topic", "/baseline/scan_cloud")
+        self.declare_parameter("cloud_frame_override", "")
         self.declare_parameter("range_cutoff", 12.0)
         self.declare_parameter("clear_no_return", False)
         self.declare_parameter("isolated_hit_range_tolerance", 0.0)
 
         scan_topic = self.get_parameter("scan_topic").value
         cloud_topic = self.get_parameter("cloud_topic").value
+        self.cloud_frame_override = self.get_parameter("cloud_frame_override").value
         self.range_cutoff = float(self.get_parameter("range_cutoff").value)
         self.clear_no_return = self.get_parameter("clear_no_return").value
         self.isolated_hit_range_tolerance = (
@@ -70,6 +72,8 @@ class ScanToCloud(Node):
             scan.range_max = max(scan.range_max, clearing_endpoint + 0.1)
             cutoff = clearing_endpoint + 0.1
         cloud = self.projector.projectLaser(scan, cutoff)
+        if self.cloud_frame_override:
+            cloud.header.frame_id = self.cloud_frame_override
         self.cloud_publisher.publish(cloud)
 
 

@@ -12,6 +12,42 @@ Follow the [Stinger `multi-vehicle` README](https://github.com/gt-marine-robotic
 See the [mapping backend run and replay guide](docs/mapping_backends.md) for
 Nav2 and OctoMap commands, configuration, and comparison status.
 
+## Shared OctoMap with two Stingers
+
+With the two-boat simulation running, open another ROS 2 Jazzy terminal in
+the colcon workspace. Stop any single-boat mapping launch before starting
+the shared mapper.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install --packages-select coop_slam_mapping coop_slam_bringup
+source install/setup.bash
+ros2 launch coop_slam_bringup shared_octomap.launch.py
+```
+
+RViz displays the shared occupancy grid on `/baseline/map`. Drive each boat
+past a different obstacle and check that both obstacles appear in the same
+map. The launch uses each boat's ground-truth pose in the simulator's shared
+world coordinates and preserves each lidar's origin when tracing rays.
+It assumes the standard Stinger tug lidar mount for both boats.
+
+The defaults are `/{boat}/laser/scan` and `/ground_truth/{boat}/odometry`
+for `stinger` and `stinger2`. If your simulation publishes other names, use
+`stinger_scan_topic`, `stinger_odometry_topic`, `stinger2_scan_topic`, and
+`stinger2_odometry_topic` launch arguments.
+
+To test the same launch from the two-boat recording with Gazebo closed, start
+the mapper, then run this from the directory containing the MCAP:
+
+```bash
+ros2 bag play -s mcap two_boat_circles_20261113_0300_0.mcap --start-paused \
+  --topics /clock /stinger/laser/scan /stinger2/laser/scan \
+  /ground_truth/stinger/odometry /ground_truth/stinger2/odometry
+```
+
+Press Space when RViz is ready. The shared mapper builds its transforms from
+ground-truth odometry and the lidar mounts.
+
 ## Switching from ros-tutorial
 
 Install the updated Stinger container instead of continuing in `ros-tutorial`. Before reinstalling, save/push changes in Qix-managed checkouts: `--reinstall` recreates the Stinger stack directory.
