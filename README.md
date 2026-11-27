@@ -103,6 +103,3 @@ RViz: Fixed Frame `map`, Map `/baseline/map` (Durability: Transient Local),
 LaserScan `/stinger/laser/scan` (Reliability: Best Effort). Save at any time with
 `ros2 service call /python_grid/save_map std_srvs/srv/Trigger`; Ctrl-C also saves
 when `save_prefix` is set.
-
-Then build and follow the standalone multi-boat flow in the [Stinger README](https://github.com/gt-marine-robotics-group/stinger-software/blob/multi-vehicle/README.md). The Lyoko experiment is a separate flow; do not run both world launches together.
-
