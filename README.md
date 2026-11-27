@@ -103,3 +103,19 @@ RViz: Fixed Frame `map`, Map `/baseline/map` (Durability: Transient Local),
 LaserScan `/stinger/laser/scan` (Reliability: Best Effort). Save at any time with
 `ros2 service call /python_grid/save_map std_srvs/srv/Trigger`; Ctrl-C also saves
 when `save_prefix` is set.
+
+## Multiple boats
+
+Start one mapper per boat (sim ground truth; boats share one world frame):
+Change your save_dir to whatever path you save your maps to
+
+    ros2 launch coop_slam_bringup merge_mapping.launch.py save_dir:=$HOME/...
+
+Each boat publishes `/baseline/<boat>/map` and, on Ctrl-C, saves `<boat>.pgm/.yaml/_manifest.json/_scores.npz`.
+Combine the saved maps by adding their scores cell by cell:
+
+    ros2 run coop_slam_mapping merge_maps ~/bags/maps/two_boat/stinger ~/bags/maps/two_boat/stinger2 -o ~/bags/maps/two_boat/combined
+
+`min_hit_range` (in `python_grid.yaml`, currently set to 1.5 m) ignores hits closer than that to the boat,
+which removes water hits when the hull tilts. Trade-off: obstacles only seen closer than that are dropped.
+On the two-boat test bag it removed much of the boat's trailing cells but one buoy that the boat passes isn't mapped - in progress

@@ -19,7 +19,7 @@ def grid_to_pixels(grid: Grid, config: MapConfig) -> np.ndarray:
 
 
 def save_map(prefix: str, grid: Grid, config: MapConfig, stats: RunData, frame_id: str = "map", extra: dict | None = None) -> None:
-    """Writes prefix.pgm, prefix.yaml (map_server format) and prefix_manifest.json."""
+    """Writes prefix.pgm, prefix.yaml (map_server format), prefix_manifest.json and prefix_scores.npz."""
     os.makedirs(os.path.dirname(prefix) or ".", exist_ok=True)
     img = grid_to_pixels(grid, config)
     with open(prefix + ".pgm", "wb") as f:
@@ -40,10 +40,13 @@ def save_map(prefix: str, grid: Grid, config: MapConfig, stats: RunData, frame_i
         "label": "known-pose mapping (supplied poses), not SLAM",
         "frame_id": frame_id,
         "width": grid.width, "height": grid.height,
+        "resolution": grid.resolution,
         "bounds": {"x_min": grid.origin_x, "x_max": grid.origin_x + grid.width * grid.resolution, "y_min": grid.origin_y, "y_max": grid.origin_y + grid.height * grid.resolution},
         "config": asdict(config),
         "stats": asdict(stats),
     }
+    np.savez_compressed(prefix + "_scores.npz", logodds=grid.logodds, observed=grid.observed)
+    manifest["scores_file"] = prefix.split("/")[-1] + "_scores.npz"
     manifest.update(extra or {}) # caller-supplied inputs, e.g. topics, frames, revisions
     with open(prefix + "_manifest.json", "w") as f:
         json.dump(manifest, f, indent=2)

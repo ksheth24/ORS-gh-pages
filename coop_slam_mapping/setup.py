@@ -11,7 +11,6 @@ setup(
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
-    tests_require=['pytest'],
     zip_safe=True,
     maintainer='Cooperative mapping maintainers',
     maintainer_email='maintainer@example.com',
@@ -20,6 +19,7 @@ setup(
     entry_points={
         'console_scripts': [
             'python_grid = coop_slam_mapping.python_grid:main',
+            'merge_maps = coop_slam_mapping.merge_maps:main',
         ],
     },
 )

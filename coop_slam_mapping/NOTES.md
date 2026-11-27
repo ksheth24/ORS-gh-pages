@@ -5,13 +5,11 @@ given a supplied pose for each scan. Poses are assumed correct (ground truth);
 
 ## Files (coop_slam_mapping/coop_slam_mapping/)
 - grid.py: Grid, MapConfig, Scan, pose2d, world_to_cell, bresenham, update, to_occupancy_data
-- fixture.py: hand-computed wall fixtures (WALL_FIXTURES, make_fixture_scan)
 - pose_interpolation.py: pose at a scan stamp from timestamp-sorted samples
 - replay.py: offline replay loop, RunData counters, integrate() (off-map check + update)
 - known_pose_mapper.py: ROS-free scheduler used by the node (timestamp order, wait for pose)
 - save_map.py: .pgm/.yaml (map_server) + _manifest.json
 - python_grid.py: ROS 2 adapter node
-- ../test/: pytest tests (`cd coop_slam_mapping && python3 -m pytest -v test`)
 
 ## Grid conventions
 - Resolution 0.1 m/cell, origin (0, 0), 100 x 100 cells (covers 0..10 m in x and y).
@@ -40,29 +38,3 @@ given a supplied pose for each scan. Poses are assumed correct (ground truth);
 - A cell crossed by one free ray exports as about 40 and a single hit as about 71.
   Free cells only approach 0 after repeated observations. occ_threshold (0.5) is
   the classification cutoff for consumers that want occupied/free/unknown.
-
-////////////
-
-## Tests and what they prove
-- world_to_cell / bresenham: small hand-computed cases (horizontal, vertical,
-  diagonal, steep, shallow, reversed, single cell).
-- Wall fixtures (two poses, both with a 0.5 m lidar offset, one rotated 90 deg):
-  expected lidar position and wall location are written in fixture.py by hand.
-  Occupied cells land within one grid cell of the wall; cells in front are free;
-  cells behind the wall stay unknown.
-- No-return beam: clears cells, marks no occupied cell.
-- Export: hit, traversed and never-observed cells have the expected values.
-
-## Determinism and delivery order (measured)
-- Same inputs twice: identical (exact equality).
-- Scans reordered, agreeing evidence: max log-odds difference 0.0
-  (stated tolerance 1e-9), including with the clamp active (cells reached +5).
-- Scans reordered, contradicting evidence (wall at y = 8 vs y = 9, 20 scans each):
-  max difference 10.0 = l_max - l_min. A clamped running estimate is order
-  dependent when scans disagree about a cell.
-- Consequence for the ROS adapter: look up each pose by scan timestamp, never the
-  latest pose, and integrate scans in timestamp order.
-
-## Not done yet
-See the "Known-pose mapping baseline" section of the top-level README for the
-input contract, the reuse decision, run commands, and open items.

@@ -24,6 +24,8 @@ class MapConfig:
     occ_threshold: float = 0.5  # > threshold = occupied, < -threshold = free
     clear_on_max_range: bool = True  # if there's no endpoint in the laser's scan, mark all cells in path clear
     # false = ignore the ray completely
+    min_hit_range: float = 0.0  # hits closer than this (m) clear their ray but never mark occupied; 0 = off
+    # filters near-boat returns (water when the hull tilts, the boat itself)
 
 def world_to_cell(grid, x, y) -> tuple[int,int] | None:
     col = int(np.floor((x - grid.origin_x) / grid.resolution)) # finds column that each point is in
@@ -149,7 +151,8 @@ def update(grid: Grid, scan: Scan, T_map_from_lidar: np.ndarray, config: MapConf
 
         if is_hit:
             free_cells.extend(line[:-1]) # everything before the endpoint
-            hit_cells.append(end_cell) # the endpoint
+            if beam_len >= config.min_hit_range:
+                hit_cells.append(end_cell) # the endpoint; too-close hits are not obstacles
         else:
             free_cells.extend(line) # full beam is free
 

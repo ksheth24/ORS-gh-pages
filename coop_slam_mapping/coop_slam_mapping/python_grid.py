@@ -48,7 +48,8 @@ class PythonGrid(Node):
             l_free=p('l_free', MapConfig.l_free).value, l_occ=p('l_occ', MapConfig.l_occ).value,
             l_min=p('l_min', MapConfig.l_min).value, l_max=p('l_max', MapConfig.l_max).value,
             occ_threshold=p('occ_threshold', MapConfig.occ_threshold).value,
-            clear_on_max_range=p('clear_on_max_range', MapConfig.clear_on_max_range).value)
+            clear_on_max_range=p('clear_on_max_range', MapConfig.clear_on_max_range).value,
+            min_hit_range=p('min_hit_range', MapConfig.min_hit_range).value)
 
         self.mapper = KnownPoseMapper(self.grid, self.config, self.lookup_body_from_lidar, pose_timeout)
         self.seen = {}  # frames and scan limits actually observed, for the manifest

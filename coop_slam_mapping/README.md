@@ -2,8 +2,7 @@
 
 `python_grid` builds a 2D occupancy grid from Stinger's `LaserScan` and
 Gazebo ground-truth poses. Poses are supplied, not estimated: this is
-**known-pose mapping, not SLAM**. Algorithm details and test results are in
-[NOTES.md](NOTES.md); the input contract and recorded runs are in the
+**known-pose mapping, not SLAM**. Algorithm details are in [NOTES.md](NOTES.md); the input contract and recorded runs are in the
 top-level [README](../README.md#known-pose-mapping-baseline-python).
 
 | Topic | Type | Direction |
@@ -27,21 +26,10 @@ Parameters live in
 | `replay.py` | Offline replay loop and drop counters (`RunData`) |
 | `known_pose_mapper.py` | Orders scans by timestamp and waits for a pose newer than each scan |
 | `save_map.py` | Writes `.pgm` + `.yaml` (map_server format) + `_manifest.json` |
-| `fixture.py` | Hand-computed wall fixtures used by the tests |
 | `python_grid.py` | ROS 2 node |
+| `merge_maps.py` | Combines saved maps (one per boat) by adding their scores |
 
-## 1. Unit tests (no ROS needed)
-
-On any machine with Python 3.10+ and `numpy` and `pytest`:
-
-```sh
-cd coop_slam_mapping
-python3 -m pytest -v test
-```
-
-Expected: 39 passed.
-
-## 2. Container setup (one time)
+## Container setup
 
 ** from when I was testing, the stinger-software qix stack needs two local additions to `stinger-software/qixstack.toml`.
 
@@ -52,8 +40,7 @@ Expected: 39 passed.
   "ros-jazzy-ros-gz-bridge",
   "ros-jazzy-rviz2",
   ```
-- A mount of coop-slam , so the container builds your local,
-  uncommitted code. Change `source` to your path:
+- A mount of coop-slam , so the container builds your local, uncommitted code. Change `source` to your path:
   ```toml
   { source="$HOME/.../coop-slam", target="/home/stinger-software/colcon_ws/src/coop-slam" }
   ```
@@ -66,7 +53,7 @@ qix stack install . --reinstall --novnc
 
 
 
-## 3. Build (inside the container, once per new container)
+## Build (inside the container, once per new container)
 
 ```sh
 qix stack enter stinger-software
@@ -78,7 +65,7 @@ colcon build --symlink-install --packages-up-to stinger_bringup stinger_sim stin
 ```
 The `rosdep`/`--packages-up-to` commands skip them; a full build takes over an hour.
 
-## 4. Every terminal
+## Every terminal
 
 Each terminal must enter the container and set up its environment. Every
 terminal must use the **same** `ROS_DOMAIN_ID`; otherwise the nodes
@@ -89,7 +76,7 @@ qix stack enter stinger-software
 cd ~/colcon_ws && source install/setup.bash && export ROS_DOMAIN_ID=41
 ```
 
-## 5. Run live
+## Run live
 
 Terminal 1, simulation (single boat, `default.world`):
 
