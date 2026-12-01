@@ -23,7 +23,9 @@ def generate_launch_description() -> LaunchDescription:
         namespace = f"mapping/{boat}"
         pose_frame = f"{namespace}/base"
         lidar_frame = f"{namespace}/lidar"
+        ekf_frame_prefix = LaunchConfiguration(f"{boat}_ekf_frame_prefix")
         actions.extend([
+            DeclareLaunchArgument(f"{boat}_ekf_frame_prefix", default_value=f"{boat}_"),
             DeclareLaunchArgument(
                 f"{boat}_scan_topic", default_value=f"/{boat}/laser/scan",
             ),
@@ -54,8 +56,8 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[{
                     "use_sim_time": use_sim_time,
                     "ground_truth_topic": LaunchConfiguration(f"{boat}_odometry_topic"),
-                    "odom_frame": f"{boat}_odom",
-                    "base_frame": f"{boat}_base_link",
+                    "odom_frame": [ekf_frame_prefix, "odom"],
+                    "base_frame": [ekf_frame_prefix, "base_link"],
                 }],
             ),
             Node(
@@ -93,7 +95,7 @@ def generate_launch_description() -> LaunchDescription:
                 parameters=[params_file, {
                     "use_sim_time": use_sim_time,
                     "scan_topic": LaunchConfiguration(f"{boat}_scan_topic"),
-                    "cloud_frame_override": f"{boat}_lidar",
+                    "cloud_frame_override": [ekf_frame_prefix, "lidar"],
                 }],
             ),
         ])
