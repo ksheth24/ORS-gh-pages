@@ -31,6 +31,34 @@ map. The launch uses each boat's ground-truth pose in the simulator's shared
 world coordinates and preserves each lidar's origin when tracing rays.
 It assumes the standard Stinger tug lidar mount for both boats.
 
+### Map using each boat's EKF
+
+Spawn `stinger` and `stinger2` with frame prefixes `stinger_` and `stinger2_`.
+Use those same prefixes in their vehicle bridges and localization launches.
+With both localization stacks running, launch the shared mapper with:
+
+```bash
+ros2 launch coop_slam_bringup shared_octomap.launch.py pose_source:=ekf
+```
+
+Start with both boats stationary and wait for the two `Initialized map -> ...`
+messages. Each initializer matches one simulator pose to the boat's EKF TF at
+the same timestamp and publishes a fixed transform from `map` to that boat's
+odometry frame. From then on, OctoMap uses the EKF and the boat's lidar mount
+TF for scan placement. To select simulator ground truth explicitly, run:
+
+```bash
+ros2 launch coop_slam_bringup shared_octomap.launch.py pose_source:=ground_truth
+```
+
+Ground truth is the default when `pose_source` is omitted.
+
+EKF-mode bag replay also needs the estimated TF chain on `/tf` and
+`/tf_static`, or the sensor inputs and localization nodes to regenerate it.
+The ground-truth-only replay command below omits those inputs.
+
+### Ground-truth launch inputs and replay
+
 The defaults are `/{boat}/laser/scan` and `/ground_truth/{boat}/odometry`
 for `stinger` and `stinger2`. If your simulation publishes other names, use
 `stinger_scan_topic`, `stinger_odometry_topic`, `stinger2_scan_topic`, and

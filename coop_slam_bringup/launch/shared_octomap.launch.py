@@ -1,5 +1,6 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
+from launch.conditions import LaunchConfigurationEquals
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -11,7 +12,13 @@ def generate_launch_description() -> LaunchDescription:
     params_file = PathJoinSubstitution([share, "config", "octomap.yaml"])
     rviz_config = PathJoinSubstitution([share, "config", "shared_octomap.rviz"])
 
-    actions = [DeclareLaunchArgument("use_sim_time", default_value="true")]
+    actions = [
+        DeclareLaunchArgument("use_sim_time", default_value="true"),
+        DeclareLaunchArgument(
+            "pose_source", default_value="ground_truth", choices=["ground_truth", "ekf"],
+            description="Use simulator poses or align each Stinger EKF once at startup",
+        ),
+    ]
     for boat in ("stinger", "stinger2"):
         namespace = f"mapping/{boat}"
         pose_frame = f"{namespace}/base"
@@ -29,6 +36,7 @@ def generate_launch_description() -> LaunchDescription:
                 executable="ground_truth_tf",
                 namespace=namespace,
                 name="ground_truth_tf",
+                condition=LaunchConfigurationEquals("pose_source", "ground_truth"),
                 output="screen",
                 parameters=[{
                     "use_sim_time": use_sim_time,
@@ -37,10 +45,25 @@ def generate_launch_description() -> LaunchDescription:
                 }],
             ),
             Node(
+                package="coop_slam_mapping",
+                executable="align_odometry",
+                namespace=namespace,
+                name="align_odometry",
+                condition=LaunchConfigurationEquals("pose_source", "ekf"),
+                output="screen",
+                parameters=[{
+                    "use_sim_time": use_sim_time,
+                    "ground_truth_topic": LaunchConfiguration(f"{boat}_odometry_topic"),
+                    "odom_frame": f"{boat}_odom",
+                    "base_frame": f"{boat}_base_link",
+                }],
+            ),
+            Node(
                 package="tf2_ros",
                 executable="static_transform_publisher",
                 namespace=namespace,
                 name="lidar_mount",
+                condition=LaunchConfigurationEquals("pose_source", "ground_truth"),
                 # Stinger tug's lidar is 0.1 m forward and 0.1 m above its base origin.
                 arguments=[
                     "--x", "0.1", "--z", "0.1",
@@ -52,11 +75,25 @@ def generate_launch_description() -> LaunchDescription:
                 executable="scan_to_cloud",
                 namespace=namespace,
                 name="scan_to_cloud",
+                condition=LaunchConfigurationEquals("pose_source", "ground_truth"),
                 output="screen",
                 parameters=[params_file, {
                     "use_sim_time": use_sim_time,
                     "scan_topic": LaunchConfiguration(f"{boat}_scan_topic"),
                     "cloud_frame_override": lidar_frame,
+                }],
+            ),
+            Node(
+                package="coop_slam_mapping",
+                executable="scan_to_cloud",
+                namespace=namespace,
+                name="scan_to_cloud",
+                condition=LaunchConfigurationEquals("pose_source", "ekf"),
+                output="screen",
+                parameters=[params_file, {
+                    "use_sim_time": use_sim_time,
+                    "scan_topic": LaunchConfiguration(f"{boat}_scan_topic"),
+                    "cloud_frame_override": f"{boat}_lidar",
                 }],
             ),
         ])
