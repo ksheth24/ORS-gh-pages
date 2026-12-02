@@ -11,6 +11,7 @@ setup(
         ('share/' + package_name, ['package.xml']),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='Cooperative mapping maintainers',
     maintainer_email='maintainer@example.com',
@@ -21,6 +22,7 @@ setup(
             'align_odometry = coop_slam_mapping.align_odometry:main',
             'ground_truth_tf = coop_slam_mapping.ground_truth_tf:main',
             'scan_to_cloud = coop_slam_mapping.scan_to_cloud:main',
+            'python_grid = coop_slam_mapping.python_grid:main',
         ],
     },
 )
