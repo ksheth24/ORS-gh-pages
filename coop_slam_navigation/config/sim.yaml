@@ -1,0 +1,20 @@
+# Simulation (Gazebo, boat "stinger"). Start with ground truth to test the
+# controller alone; switch odom_topic to /stinger/odometry/filtered later.
+go_to_point:
+  ros__parameters:
+    use_sim_time: true
+    odom_topic: /ground_truth/stinger/odometry
+    port_topic: /stinger/thruster_port/cmd_thrust
+    stbd_topic: /stinger/thruster_stbd/cmd_thrust
+    max_thrust: 10.0      # 10 on both thrusters -> ~1.16 m/s straight in Gazebo
+    port_sign: 1.0
+    stbd_sign: 1.0
+    arrival_radius: 0.5
+    odom_timeout: 0.5
+    rate_hz: 10.0
+    k_surge: 0.15
+    max_surge: 0.6
+    k_yaw: 1.5
+    k_yaw_rate: 0.4
+    max_yaw: 1.0
+    turn_in_place_deg: 45.0

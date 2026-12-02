@@ -1,0 +1,21 @@
+# Real tug (motor-node expects [-100, 100] on these topics, per stinger-software
+# README). NOT YET TESTED: review with Aaron before using, keep teleop/kill ready,
+# and start with a low max_thrust.
+go_to_point:
+  ros__parameters:
+    use_sim_time: false
+    odom_topic: /stinger/odometry/filtered
+    port_topic: /thrusters/left/thrust
+    stbd_topic: /thrusters/right/thrust
+    max_thrust: 25.0
+    port_sign: 1.0
+    stbd_sign: 1.0
+    arrival_radius: 2.0   # GPS error is ~1-3 m
+    odom_timeout: 0.5
+    rate_hz: 10.0
+    k_surge: 0.15
+    max_surge: 0.6
+    k_yaw: 1.5
+    k_yaw_rate: 0.4
+    max_yaw: 1.0
+    turn_in_place_deg: 45.0
