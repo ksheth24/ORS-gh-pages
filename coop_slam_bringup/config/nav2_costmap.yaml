@@ -1,8 +1,9 @@
 /baseline/costmap:
   ros__parameters:
     use_sim_time: true
-    global_frame: map
-    robot_base_frame: base_link
+    # global_frame / robot_base_frame are set by mapping.launch.py from frame_prefix
+    # (prefix-aware, e.g. stinger_1/map). Not hard-coded here so multi-vehicle
+    # (Lyoko) launches get the correct per-boat frames.
     # Match the simulated lidar's scan rate.
     update_frequency: 10.0
     publish_frequency: 2.0
