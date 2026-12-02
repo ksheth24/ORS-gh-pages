@@ -1,0 +1,29 @@
+/**/scan_to_cloud:
+  ros__parameters:
+    scan_topic: /stinger/laser/scan
+    cloud_topic: /baseline/scan_cloud
+    range_cutoff: 12.0
+    # Keep range_cutoff equal to sensor_model.max_range below.
+    clear_no_return: true
+    # A hit needs an adjacent beam within this range difference in meters.
+    isolated_hit_range_tolerance: 0.30
+    use_sim_time: true
+
+/octomap_server:
+  ros__parameters:
+    frame_id: map
+    base_frame_id: base_link
+    resolution: 0.1
+    use_sim_time: true
+    filter_ground_plane: false
+    sensor_model.max_range: 12.0
+    # Give a clearing ray more weight than a single isolated hit.
+    sensor_model.hit: 0.60
+    sensor_model.miss: 0.38
+    # Limit how many free-space observations it takes to clear a stale hit.
+    sensor_model.max: 0.80
+    pointcloud_min_z: -1.0
+    pointcloud_max_z: 2.0
+    occupancy_min_z: -1.0
+    occupancy_max_z: 2.0
+    publish_2d_map: true

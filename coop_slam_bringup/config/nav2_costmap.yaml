@@ -1,0 +1,36 @@
+/baseline/costmap:
+  ros__parameters:
+    use_sim_time: true
+    global_frame: map
+    robot_base_frame: base_link
+    # Match the simulated lidar's scan rate.
+    update_frequency: 10.0
+    publish_frequency: 2.0
+    resolution: 0.1
+    width: 40
+    height: 40
+    origin_x: -20.0
+    origin_y: -20.0
+    rolling_window: false
+    track_unknown_space: true
+    always_send_full_costmap: true
+    plugins: ["obstacle_layer"]
+
+    obstacle_layer:
+      plugin: "nav2_costmap_2d::ObstacleLayer"
+      enabled: true
+      observation_sources: scan
+      scan:
+        topic: /stinger/laser/scan
+        data_type: LaserScan
+        marking: true
+        clearing: true
+        # Nav2 projects +Inf just inside the lidar's 12 m limit. Leave one
+        # grid cell of range margin so these rays clear without marking.
+        inf_is_valid: true
+        obstacle_min_range: 0.05
+        obstacle_max_range: 11.9
+        raytrace_min_range: 0.05
+        raytrace_max_range: 12.0
+        min_obstacle_height: 0.0
+        max_obstacle_height: 0.5

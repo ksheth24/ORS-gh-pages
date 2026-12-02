@@ -17,6 +17,10 @@ setup(
     description='Mapping nodes for cooperative Stinger experiments.',
     license='TODO: License declaration',
     entry_points={
-        'console_scripts': [],
+        'console_scripts': [
+            'align_odometry = coop_slam_mapping.align_odometry:main',
+            'ground_truth_tf = coop_slam_mapping.ground_truth_tf:main',
+            'scan_to_cloud = coop_slam_mapping.scan_to_cloud:main',
+        ],
     },
 )
