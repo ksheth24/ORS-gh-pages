@@ -12,10 +12,10 @@ from typing import Callable
 
 import numpy as np
 
-from coop_slam_mapping.grid import Grid, MapConfig, Scan
-from coop_slam_mapping.replay import RunData, process_scan
+from coop_slam_mapping.grid import Grid, MapConfig, Scan, planar_from_3d
+from coop_slam_mapping.replay import RunData, process_scan, process_scan_3d
 
-# (lidar frame_id, stamp seconds) -> 3x3 T_body_from_lidar, or None if unavailable
+# (lidar frame_id, stamp seconds) -> 4x4 T_body_from_lidar, or None if unavailable
 ExtrinsicLookup = Callable[[str, float], np.ndarray | None]
 
 
@@ -23,6 +23,10 @@ def yaw_from_quaternion(x: float, y: float, z: float, w: float) -> float:
     # heading about map +z; roll and pitch are dropped by the planar map
     return float(np.arctan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z)))
 
+def rpy_from_quaternion(x, y, z, w) -> tuple[float, float, float]:
+    roll = float(np.arctan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y)))
+    pitch = float(np.arcsin(np.clip(2.0 * (w * y - z * x), -1.0, 1.0)))
+    return roll, pitch, yaw_from_quaternion(x, y, z, w)
 
 def planar(T: np.ndarray) -> tuple[float, float, float]:
     # 3x3 homogeneous 2D transform -> (x, y, yaw)
@@ -39,6 +43,7 @@ class KnownPoseMapper:
         self.stats = RunData()
         self.pose_stamps: list[float] = []
         self.poses: list[tuple[float, float, float]] = []
+        self.tilts: list[tuple[float, float, float]] = []  # (z, roll, pitch), same stamps as poses
         self.ignored_poses = 0            # pose samples not newer than the previous one
         self.last_processed : float | None = None # newest scan
         self.last_integrated: float | None = None
@@ -46,12 +51,13 @@ class KnownPoseMapper:
         self._pending: list = []          # heap of (stamp, seq, frame_id, scan)
         self._seq = 0
 
-    def add_pose(self, stamp: float, x: float, y: float, yaw: float) -> None:
+    def add_pose(self, stamp, x, y, yaw, z=0.0, roll=0.0, pitch=0.0) -> None:
         if self.pose_stamps and stamp <= self.pose_stamps[-1]:
             self.ignored_poses += 1
             return
         self.pose_stamps.append(stamp)
         self.poses.append((x, y, yaw))
+        self.tilts.append((z, roll, pitch))
 
     def add_scan(self, stamp: float, frame_id: str, scan: Scan) -> None:
         heapq.heappush(self._pending, (stamp, self._seq, frame_id, scan))
@@ -80,8 +86,12 @@ class KnownPoseMapper:
             if T_body_from_lidar is None:
                 self.stats.dropped_missing_tf += 1
                 continue
-            integrated = process_scan(self.grid, stamp, scan, self.pose_stamps, self.poses,
-                                      T_body_from_lidar, self.config, self.stats)
+            if self.config.tilt_filter:
+                integrated = process_scan_3d(self.grid, stamp, scan, self.pose_stamps, self.poses, self.tilts,
+                                             T_body_from_lidar, self.config, self.stats)
+            else:
+                integrated = process_scan(self.grid, stamp, scan, self.pose_stamps, self.poses,
+                                          planar_from_3d(T_body_from_lidar), self.config, self.stats)
             self.last_processed = stamp
             if integrated:
                 done += 1
@@ -99,3 +109,4 @@ class KnownPoseMapper:
         if i > 1000:
             del self.pose_stamps[:i]
             del self.poses[:i]
+            del self.tilts[:i]

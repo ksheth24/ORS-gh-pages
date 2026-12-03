@@ -1,4 +1,4 @@
-# Known-pose LaserScan mapper (known-pose mapping, not SLAM)
+# Known-pose LaserScan mapper (known-pose mapping)
 
 ROS-independent core that integrates LaserScans into one fixed-frame grid,
 given a supplied pose for each scan. Poses are assumed correct (ground truth);

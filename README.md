@@ -116,6 +116,6 @@ Combine the saved maps by adding their scores cell by cell:
 
     ros2 run coop_slam_mapping merge_maps ~/bags/maps/two_boat/stinger ~/bags/maps/two_boat/stinger2 -o ~/bags/maps/two_boat/combined
 
-`min_hit_range` (in `python_grid.yaml`, currently set to 1.5 m) ignores hits closer than that to the boat,
-which removes water hits when the hull tilts. Trade-off: obstacles only seen closer than that are dropped.
-On the two-boat test bag it removed much of the boat's trailing cells but one buoy that the boat passes isn't mapped - in progress
+tilt_filter (toggle in python_grid.yaml) uses the boat's 3D pose to drop lidar hits on the water and to clear only where the beam was low enough to see a buoy. It needs a real roll/pitch, so leave it off on hardware until the EKF gives 3D orientation
+
+The launch also starts map_merger, which publishes the boats' maps added together on /baseline/combined/map while running (turn it off with merge:=false). It works from the published 0–100 maps, so it's slightly rounded; merge_maps on the saved scores is the exact version.

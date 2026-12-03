@@ -1,4 +1,4 @@
-"""One known-pose mapper per boat: boats:=stinger,stinger2 starts mapper_<boat> for each."""
+"""One known-pose mapper per boat (mapper_<boat>), plus map_merger publishing /baseline/combined/map."""
 
 from pathlib import Path
 
@@ -37,6 +37,19 @@ def boat_nodes(context):
             }],
             output='screen',
         ))
+    if LaunchConfiguration('merge').perform(context).lower() == 'true':
+        nodes.append(Node(
+            package='coop_slam_mapping',
+            executable='map_merger',
+            name='map_merger',
+            parameters=[{
+                'use_sim_time': use_sim_time,
+                'input_topics': [f'/baseline/{boat}/map' for boat in boats],
+                'l_min': base['l_min'],
+                'l_max': base['l_max'],
+            }],
+            output='screen',
+        ))    
     return nodes
 
 
@@ -50,5 +63,8 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'save_dir', default_value='',
             description='Folder for <boat>.pgm/.yaml/_manifest.json/_scores.npz on shutdown; empty disables'),
+        DeclareLaunchArgument(
+            'merge', default_value='true',
+            description='also publish the live merged map on /baseline/combined/map'),
         OpaqueFunction(function=boat_nodes),
     ])

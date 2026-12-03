@@ -20,6 +20,7 @@ setup(
         'console_scripts': [
             'python_grid = coop_slam_mapping.python_grid:main',
             'merge_maps = coop_slam_mapping.merge_maps:main',
+            'map_merger = coop_slam_mapping.map_merger:main',            
         ],
     },
 )

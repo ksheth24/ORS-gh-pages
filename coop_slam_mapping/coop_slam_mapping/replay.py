@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 import numpy as np
-from coop_slam_mapping.grid import Grid, MapConfig, Scan, pose2d, update
+from coop_slam_mapping.grid import Grid, MapConfig, Scan, pose2d, pose3d, update, update_3d, world_to_cell
 from coop_slam_mapping.pose_interpolation import interpolate_pose
 
 
@@ -24,6 +24,21 @@ def process_scan(grid, stamp, scan, pose_stamps, poses, T_body_from_lidar, confi
     T_map_from_lidar = pose2d(*pose) @ T_body_from_lidar
     return integrate(grid, scan, T_map_from_lidar, config, stats)
 
+def process_scan_3d(grid, stamp, scan, pose_stamps, poses, tilts, T_body_from_lidar, config, stats) -> bool:
+    # like process_scan, but with z/roll/pitch too; T_body_from_lidar is 4x4
+    pose = interpolate_pose(pose_stamps, poses, stamp)
+    if pose is None:
+        stats.dropped_no_pose += 1
+        return False
+    z, roll, pitch = interpolate_pose(pose_stamps, tilts, stamp)  # same linear interpolation
+    x, y, yaw = pose
+    T_map_from_lidar = pose3d(x, y, z, roll, pitch, yaw) @ T_body_from_lidar
+    if world_to_cell(grid, T_map_from_lidar[0, 3], T_map_from_lidar[1, 3]) is None:
+        stats.dropped_off_map += 1
+        return False
+    update_3d(grid, scan, T_map_from_lidar, config)
+    stats.processed_scans += 1
+    return True
 
 def integrate(grid, scan, T_map_from_lidar, config, stats) -> bool:
     # off-map check + update + counting; shared by the replay loop and the ROS node

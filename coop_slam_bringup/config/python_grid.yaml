@@ -25,7 +25,11 @@ python_grid:
     l_max: 5.0
     occ_threshold: 0.5
     clear_on_max_range: true
-    min_hit_range: 1.5 # hits closer than this (m) never mark occupied; e.g. 1.5 to drop near-boat water hits
+    min_hit_range: 0.0 # hits closer than this (m) never mark occupied
+    tilt_filter: true # sim: use the 3D ground-truth pose to drop water hits (keep false on hardware for now)
+    water_z: 0.0 # water height in the map frame
+    min_hit_height: 0.05 # hits lower than this above the water are water
+    max_clear_height: 0.3 # only clear where the beam is below this (about buoy height)
 
     pose_timeout: 1.0 # seconds waiting for a pose newer than a scan before dropping it
     publish_period: 1.0 # seconds between map publications (only when the map changed)

@@ -17,8 +17,8 @@ from sensor_msgs.msg import LaserScan
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformBroadcaster, TransformException, TransformListener
 
-from coop_slam_mapping.grid import Grid, MapConfig, Scan, pose2d, to_occupancy_data
-from coop_slam_mapping.known_pose_mapper import KnownPoseMapper, yaw_from_quaternion
+from coop_slam_mapping.grid import Grid, MapConfig, Scan, pose2d, to_occupancy_data, pose3d
+from coop_slam_mapping.known_pose_mapper import KnownPoseMapper, rpy_from_quaternion
 from coop_slam_mapping.save_map import save_map
 
 
@@ -49,7 +49,12 @@ class PythonGrid(Node):
             l_min=p('l_min', MapConfig.l_min).value, l_max=p('l_max', MapConfig.l_max).value,
             occ_threshold=p('occ_threshold', MapConfig.occ_threshold).value,
             clear_on_max_range=p('clear_on_max_range', MapConfig.clear_on_max_range).value,
-            min_hit_range=p('min_hit_range', MapConfig.min_hit_range).value)
+            min_hit_range=p('min_hit_range', MapConfig.min_hit_range).value,
+            tilt_filter=p('tilt_filter', MapConfig.tilt_filter).value,
+            water_z=p('water_z', MapConfig.water_z).value,
+            min_hit_height=p('min_hit_height', MapConfig.min_hit_height).value,
+            max_clear_height=p('max_clear_height', 
+        MapConfig.max_clear_height).value)
 
         self.mapper = KnownPoseMapper(self.grid, self.config, self.lookup_body_from_lidar, pose_timeout)
         self.seen = {}  # frames and scan limits actually observed, for the manifest
@@ -87,8 +92,8 @@ class PythonGrid(Node):
                 f'ground truth "{msg.header.frame_id}" -> "{msg.child_frame_id}" is used as '
                 f'"{self.map_frame}" -> "{self.body_frame}"')
         pos, q = msg.pose.pose.position, msg.pose.pose.orientation
-        yaw = yaw_from_quaternion(q.x, q.y, q.z, q.w)
-        self.mapper.add_pose(stamp_to_sec(msg.header.stamp), pos.x, pos.y, yaw)
+        roll, pitch, yaw = rpy_from_quaternion(q.x, q.y, q.z, q.w)
+        self.mapper.add_pose(stamp_to_sec(msg.header.stamp), pos.x, pos.y, yaw, pos.z, roll, pitch)
         if self.tf_broadcaster is not None:
             t = TransformStamped()
             t.header.stamp = msg.header.stamp
@@ -125,7 +130,7 @@ class PythonGrid(Node):
                                       throttle_duration_sec=5.0)
             return None
         tr, q = t.transform.translation, t.transform.rotation
-        return pose2d(tr.x, tr.y, yaw_from_quaternion(q.x, q.y, q.z, q.w))
+        return pose3d(tr.x, tr.y, tr.z, *rpy_from_quaternion(q.x, q.y, q.z, q.w))
 
     def step(self, flush: bool = False):
         if self.mapper.step(self.now_sec(), flush=flush):
