@@ -109,7 +109,7 @@ when `save_prefix` is set.
 Start one mapper per boat (sim ground truth; boats share one world frame):
 Change your save_dir to whatever path you save your maps to
 
-    ros2 launch coop_slam_bringup merge_mapping.launch.py save_dir:=$HOME/...
+    ros2 launch coop_slam_bringup shared_python_mapping.launch.py save_dir:=$HOME/...
 
 Each boat publishes `/baseline/<boat>/map`. The launch also starts `map_merger`, which adds the boats' maps
 together and publishes the shared map on `/baseline/combined/map` while running (turn it off with `merge:=false`).
