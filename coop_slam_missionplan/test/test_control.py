@@ -1,6 +1,6 @@
 import math
 
-from coop_slam_navigation.control import Gains, compute_command, wrap_angle, yaw_from_quaternion
+from coop_slam_missionplan.control import Gains, compute_command, wrap_angle, yaw_from_quaternion
 
 G = Gains()
 
@@ -42,7 +42,7 @@ def test_no_forward_thrust_when_badly_mispointed():
 
 
 def test_los_aim_point_pulls_back_to_line():
-    from coop_slam_navigation.control import los_aim_point, cross_track_error
+    from coop_slam_missionplan.control import los_aim_point, cross_track_error
     # boat 1 m left of the lane (0,0)->(10,0), at x=3; aim 2 m ahead on the line
     ax, ay = los_aim_point(3, 1, (0, 0), (10, 0), 2.0)
     assert (ax, ay) == (5.0, 0.0)

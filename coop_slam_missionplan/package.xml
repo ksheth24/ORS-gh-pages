@@ -1,9 +1,9 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>coop_slam_navigation</name>
+  <name>coop_slam_missionplan</name>
   <version>0.0.0</version>
-  <description>Waypoint and zigzag (coverage) navigation for Stinger boats.</description>
+  <description>Mission planning for Stinger boats: waypoint and zigzag (coverage) navigation, and a simple relative-waypoint mission for hardware tests.</description>
   <maintainer email="maintainer@example.com">Cooperative mapping maintainers</maintainer>
   <license>TODO: License declaration</license>
 
@@ -14,6 +14,9 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>stinger_controller</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>

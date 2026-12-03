@@ -1,0 +1,21 @@
+simple_mission:
+  ros__parameters:
+    odom_topic: /stinger/odometry/filtered
+    cmd_vel_topic: /cmd_vel
+    # (forward, left) in meters, from the start pose and start heading.
+    # Default: 10 m ahead, then 10 m ahead + 10 m to the left (an "L").
+    # Right instead of left: use a negative value, e.g. [10.0, 0.0, 10.0, -10.0]
+    legs: [10.0, 0.0, 10.0, 10.0]
+    arrive_radius: 2.5
+    slow_radius: 5.0
+    # Lab units (open-loop). Per motor % ~= 0.15*surge +/- 0.33*yaw, clipped at 30 by throttle_controller.
+    k_yaw: 20.0
+    max_yaw_cmd: 30.0      # ~ +/-10 % differential
+    max_surge_cmd: 100.0   # ~ 15 % each motor
+    settle_time: 10.0
+    max_settle_spread: 1.5
+    max_pos_std: 3.0
+    odom_timeout: 1.0
+    geofence_radius: 30.0
+    mission_timeout: 240.0
+    autostart: false
