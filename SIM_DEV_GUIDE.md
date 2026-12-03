@@ -152,7 +152,29 @@ Open the generated PDF; find the scan's `frame_id`. If the tool is missing, add 
 
 Two spawned models do not prove sensor/TF/command isolation. Record actual topic names and frame IDs. Keep vehicle fixes in `stinger-software`; rebuild the full workspace after those changes. For coop-slam nodes running with Gazebo, set `use_sim_time:=true`.
 
-## 5. Record and replay scans
+## 5. Run and visualize a mapping backend
+
+Keep the simulation and its ground-truth odometry publisher running. In one additional terminal, start exactly one backend; `mapping.launch.py` starts the shared ground-truth TF publishers and selects only the requested backend:
+
+```sh
+ros2 launch coop_slam_bringup mapping.launch.py backend:=nav2
+```
+
+To switch to OctoMap, stop the Nav2 launch with Ctrl-C before starting the other backend:
+
+```sh
+ros2 launch coop_slam_bringup mapping.launch.py backend:=octomap
+```
+
+The selector opens RViz with the Fixed Frame set to `map` and displays for `/baseline/map`, `/stinger/laser/scan`, `/baseline/scan_cloud`, and TF. The map topic is shared by both backends, so keep only one mapping launch active while viewing it. Check `ros2 topic list -t` if the simulation uses a different scan topic.
+
+### Initial OctoMap observations
+
+During an initial live Gazebo run, OctoMap handled revisiting an obstacle well: the obstacle remained represented when the vehicle returned to observe it. In open areas, the RViz map showed substantial speckled/noisy occupied-looking cells, including scattered points away from the main obstacle. This is a visual observation from one run, not yet a controlled or bag-replay comparison, and the cause has not been determined.
+
+When repeating the test, record the route and OctoMap settings, and check whether the speckling appears in the projected `/baseline/map`, the `/baseline/scan_cloud`, or both. Compare a fresh run and a replay of the same scans/ground-truth data before deciding whether this is repeatable. Keep this as an observed limitation; do not infer a cause or change configuration based on the screenshot alone.
+
+## 6. Record and replay scans
 
 With Gazebo running, in Terminal 2:
 

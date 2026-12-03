@@ -20,6 +20,73 @@ The coordinated per-boat startup changes are under review in Stinger's [`per_boa
 
 Hardware bringup is a separate review in Stinger's [`hardware-launch` PR #15](https://github.com/gt-marine-robotics-group/stinger-software/pull/15).
 
+See the [mapping backend run and replay guide](docs/mapping_backends.md) for
+Nav2 and OctoMap commands, configuration, and comparison status.
+
+## Shared OctoMap with two Stingers
+
+With the two-boat simulation running, open another ROS 2 Jazzy terminal in
+the colcon workspace. Stop any single-boat mapping launch before starting
+the shared mapper.
+
+```bash
+source /opt/ros/jazzy/setup.bash
+colcon build --symlink-install --packages-select coop_slam_mapping coop_slam_bringup
+source install/setup.bash
+ros2 launch coop_slam_bringup shared_octomap.launch.py
+```
+
+RViz displays the shared occupancy grid on `/baseline/map`. Drive each boat
+past a different obstacle and check that both obstacles appear in the same
+map. The launch uses each boat's ground-truth pose in the simulator's shared
+world coordinates and preserves each lidar's origin when tracing rays.
+It assumes the standard Stinger tug lidar mount for both boats.
+
+### Map using each boat's EKF
+
+Spawn `stinger` and `stinger2` with frame prefixes `stinger_` and `stinger2_`.
+Use those same prefixes in their vehicle bridges and localization launches.
+With both localization stacks running, launch the shared mapper with:
+
+```bash
+ros2 launch coop_slam_bringup shared_octomap.launch.py pose_source:=ekf
+```
+
+Start with both boats stationary and wait for the two `Initialized map -> ...`
+messages. Each initializer matches one simulator pose to the boat's EKF TF at
+the same timestamp and publishes a fixed transform from `map` to that boat's
+odometry frame. From then on, OctoMap uses the EKF and the boat's lidar mount
+TF for scan placement. To select simulator ground truth explicitly, run:
+
+```bash
+ros2 launch coop_slam_bringup shared_octomap.launch.py pose_source:=ground_truth
+```
+
+Ground truth is the default when `pose_source` is omitted.
+
+EKF-mode bag replay also needs the estimated TF chain on `/tf` and
+`/tf_static`, or the sensor inputs and localization nodes to regenerate it.
+The ground-truth-only replay command below omits those inputs.
+
+### Ground-truth launch inputs and replay
+
+The defaults are `/{boat}/laser/scan` and `/ground_truth/{boat}/odometry`
+for `stinger` and `stinger2`. If your simulation publishes other names, use
+`stinger_scan_topic`, `stinger_odometry_topic`, `stinger2_scan_topic`, and
+`stinger2_odometry_topic` launch arguments.
+
+To test the same launch from the two-boat recording with Gazebo closed, start
+the mapper, then run this from the directory containing the MCAP:
+
+```bash
+ros2 bag play -s mcap two_boat_circles_20261113_0300_0.mcap --start-paused \
+  --topics /clock /stinger/laser/scan /stinger2/laser/scan \
+  /ground_truth/stinger/odometry /ground_truth/stinger2/odometry
+```
+
+Press Space when RViz is ready. The shared mapper builds its transforms from
+ground-truth odometry and the lidar mounts.
+
 ## Switching from ros-tutorial
 
 Install the updated Stinger container instead of continuing in `ros-tutorial`. Before reinstalling, save/push changes in Qix-managed checkouts: `--reinstall` recreates the Stinger stack directory.
