@@ -1,4 +1,4 @@
-# coop_slam_navigation
+# coop_slam_missionplan
 
 Autonomous waypoint and zigzag (coverage) navigation for the Stinger. This is
 the first layer that lets a boat drive itself: it turns a list of waypoints into
@@ -38,6 +38,7 @@ control.py     how hard        heading PD + distance-scaled surge -> port/stbd t
 |---|---|
 | `follow_path` | Drives the zigzag. Publishes the planned path on `/follow_path/path` (`nav_msgs/Path`). |
 | `go_to_point` | Drives to one `(goal_x, goal_y)`; the goal can be changed live with `ros2 param set`. Useful for tuning. |
+| `simple_mission` | First real-water test: a few points relative to the start pose, sent as `/cmd_vel` through the lab controllers. See [README_simple_mission.md](README_simple_mission.md). |
 
 Inputs and outputs (defaults in `config/`):
 
@@ -53,13 +54,13 @@ Inside the stinger-software container, with `vehicle_sim.launch.py` running:
 
 ```sh
 cd ~/colcon_ws
-colcon build --packages-select coop_slam_navigation --symlink-install
+colcon build --packages-select coop_slam_missionplan --symlink-install
 source install/setup.bash
-python3 -m pytest -q src/coop-slam/coop_slam_navigation/test   # adjust to your checkout path
+python3 -m pytest -q src/coop-slam/coop_slam_missionplan/test   # adjust to your checkout path
 
-ros2 launch coop_slam_navigation zigzag_sim.launch.py
+ros2 launch coop_slam_missionplan zigzag_sim.launch.py
 # override the area or spacing:
-ros2 launch coop_slam_navigation zigzag_sim.launch.py x_min:=-6.0 lane_spacing:=3.0
+ros2 launch coop_slam_missionplan zigzag_sim.launch.py x_min:=-6.0 lane_spacing:=3.0
 ```
 
 The area is in the odometry frame: the boat spawns at (0, 0) facing +x. Check

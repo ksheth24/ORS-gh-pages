@@ -1,0 +1,22 @@
+# Pool test: ~6 m x 3 m, surrounded by buildings (GPS error likely >= the pool size).
+# Expect the boat to wander; the goal is to exercise the full chain, not precision.
+# Start the boat at one short end, pointing down the long side.
+simple_mission:
+  ros__parameters:
+    odom_topic: /stinger/odometry/filtered
+    gps_topic: /stinger/gps/fix
+    cmd_vel_topic: /cmd_vel
+    legs: [3.0, 0.0, 3.0, 1.0]   # 3 m ahead, then 1 m to the left (use -1.0 for right)
+    arrive_radius: 1.0
+    slow_radius: 2.0
+    k_yaw: 20.0
+    max_yaw_cmd: 20.0
+    max_surge_cmd: 60.0          # ~9 % per motor: slow on purpose
+    settle_time: 10.0
+    max_settle_spread: 3.0       # relaxed: GPS jitters a lot between buildings
+    max_pos_std: 10.0
+    odom_timeout: 1.0
+    gps_timeout: 3.0
+    geofence_radius: 5.0         # stops if the estimate drifts past the pool
+    mission_timeout: 60.0
+    autostart: false

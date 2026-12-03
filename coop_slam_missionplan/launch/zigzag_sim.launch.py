@@ -1,7 +1,7 @@
 """Run the zigzag follower in Gazebo with config/zigzag_sim.yaml.
 
 Any parameter can be overridden from the command line, e.g.
-  ros2 launch coop_slam_navigation zigzag_sim.launch.py lane_spacing:=3.0
+  ros2 launch coop_slam_missionplan zigzag_sim.launch.py lane_spacing:=3.0
 """
 import os
 
@@ -16,7 +16,7 @@ OVERRIDABLE = ['x_min', 'x_max', 'y_min', 'y_max', 'lane_spacing', 'lookahead',
 
 
 def generate_launch_description():
-    config = os.path.join(get_package_share_directory('coop_slam_navigation'),
+    config = os.path.join(get_package_share_directory('coop_slam_missionplan'),
                           'config', 'zigzag_sim.yaml')
     args = [DeclareLaunchArgument('params_file', default_value=config)]
     args += [DeclareLaunchArgument(name, default_value='') for name in OVERRIDABLE]
@@ -34,7 +34,7 @@ def generate_launch_description():
         params = [LaunchConfiguration('params_file').perform(context)]
         if overrides:
             params.append(overrides)
-        return [Node(package='coop_slam_navigation', executable='follow_path',
+        return [Node(package='coop_slam_missionplan', executable='follow_path',
                      name='follow_path', output='screen', emulate_tty=True,
                      parameters=params)]
 

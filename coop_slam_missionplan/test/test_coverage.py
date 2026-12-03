@@ -1,6 +1,6 @@
 import pytest
 
-from coop_slam_navigation.coverage import lane_positions, lawnmower, path_length, split_area
+from coop_slam_missionplan.coverage import lane_positions, lawnmower, path_length, split_area
 
 
 def test_lane_positions_cover_both_edges_without_big_gaps():

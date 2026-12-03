@@ -32,3 +32,6 @@ htmlcov/
 /install/
 /log/
 DRAFT_ISSUES.md
+
+# macOS
+.DS_Store

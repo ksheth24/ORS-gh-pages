@@ -1,7 +1,7 @@
 from glob import glob
 from setuptools import setup
 
-package_name = 'coop_slam_navigation'
+package_name = 'coop_slam_missionplan'
 
 setup(
     name=package_name,
@@ -16,13 +16,15 @@ setup(
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='Cooperative mapping maintainers',
-    description='Waypoint and zigzag (coverage) navigation for Stinger boats.',
+    description='Mission planning for Stinger boats: waypoint and zigzag (coverage) '
+                'navigation, and a simple relative-waypoint mission for hardware tests.',
     license='TODO: License declaration',
     tests_require=['pytest'],
     entry_points={
         'console_scripts': [
-            'go_to_point = coop_slam_navigation.go_to_point:main',
-            'follow_path = coop_slam_navigation.follow_path:main',
+            'go_to_point = coop_slam_missionplan.go_to_point:main',
+            'follow_path = coop_slam_missionplan.follow_path:main',
+            'simple_mission = coop_slam_missionplan.simple_mission:main',
         ],
     },
 )
