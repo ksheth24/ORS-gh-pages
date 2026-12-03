@@ -111,11 +111,15 @@ Change your save_dir to whatever path you save your maps to
 
     ros2 launch coop_slam_bringup merge_mapping.launch.py save_dir:=$HOME/...
 
-Each boat publishes `/baseline/<boat>/map` and, on Ctrl-C, saves `<boat>.pgm/.yaml/_manifest.json/_scores.npz`.
-Combine the saved maps by adding their scores cell by cell:
+Each boat publishes `/baseline/<boat>/map`. The launch also starts `map_merger`, which adds the boats' maps
+together and publishes the shared map on `/baseline/combined/map` while running (turn it off with `merge:=false`).
+On Ctrl-C, `save_dir` gets `stinger.*`, `stinger2.*` and `combined.*` (`.pgm/.yaml/_manifest.json/_scores.npz`).
 
-    ros2 run coop_slam_mapping merge_maps ~/bags/maps/two_boat/stinger ~/bags/maps/two_boat/stinger2 -o ~/bags/maps/two_boat/combined
+The live shared map works from the published 0–100 maps, so it's slightly rounded. Optional: for an exact
+combined map, add the saved scores cell by cell:
 
-tilt_filter (toggle in python_grid.yaml) uses the boat's 3D pose to drop lidar hits on the water and to clear only where the beam was low enough to see a buoy. It needs a real roll/pitch, so leave it off on hardware until the EKF gives 3D orientation
+    ros2 run coop_slam_mapping merge_maps ~/bags/maps/two_boat/stinger ~/bags/maps/two_boat/stinger2 -o ~/bags/maps/two_boat/combined_exact
 
-The launch also starts map_merger, which publishes the boats' maps added together on /baseline/combined/map while running (turn it off with merge:=false). It works from the published 0–100 maps, so it's slightly rounded; merge_maps on the saved scores is the exact version.
+`tilt_filter` (toggle in `python_grid.yaml`) uses the boat's 3D pose to drop lidar hits on the water and to clear
+only where the beam was low enough to see a buoy. It needs a real roll/pitch, so leave it off on hardware until the
+EKF gives 3D orientation.

@@ -47,6 +47,7 @@ def boat_nodes(context):
                 'input_topics': [f'/baseline/{boat}/map' for boat in boats],
                 'l_min': base['l_min'],
                 'l_max': base['l_max'],
+                'save_prefix': f'{save_dir}/combined' if save_dir else '',
             }],
             output='screen',
         ))    
