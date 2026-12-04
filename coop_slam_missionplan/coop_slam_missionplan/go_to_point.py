@@ -16,7 +16,7 @@ from rclpy.signals import SignalHandlerOptions
 from nav_msgs.msg import Odometry
 from std_msgs.msg import Float64
 
-from coop_slam_missionplan.control import Gains, compute_command, yaw_from_quaternion
+from stinger_controller.go_to_point_control import Gains, compute_command, yaw_from_quaternion
 
 
 class GoToPoint(Node):
