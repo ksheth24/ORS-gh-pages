@@ -18,9 +18,9 @@ from nav_msgs.msg import Path
 from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.signals import SignalHandlerOptions
 
-from coop_slam_missionplan.control import cross_track_error, los_aim_point
 from coop_slam_missionplan.coverage import lawnmower, path_length
 from coop_slam_missionplan.go_to_point import GoToPoint, spin_with_safe_stop
+from coop_slam_missionplan.path_guidance import cross_track_error, los_aim_point
 
 
 class FollowPath(GoToPoint):

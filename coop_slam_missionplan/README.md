@@ -11,9 +11,9 @@ Not yet run with EKF odometry, with two boats, or on hardware.
 ## Layers
 
 ```
-coverage.py    where to go     rectangle -> zigzag waypoints (lawnmower)
-control.py     where to point  line-of-sight (LOS) guidance along the current lane
-control.py     how hard        heading PD + distance-scaled surge -> port/stbd thrust
+coverage.py       where to go     rectangle -> zigzag waypoints (lawnmower)
+path_guidance.py  where to point  line-of-sight (LOS) guidance along the current lane
+control.py        how hard        heading PD + distance-scaled surge -> port/stbd thrust
 ```
 
 - **Zigzag**: lanes of constant y (or x) spaced `lane_spacing` apart, alternating
@@ -30,7 +30,7 @@ control.py     how hard        heading PD + distance-scaled surge -> port/stbd t
 - **Safety**: thrust is zero until odometry arrives, when odometry is older
   than `odom_timeout`, after the final waypoint, and on Ctrl+C.
 
-`control.py` and `coverage.py` have no ROS dependency and are unit-tested.
+`coverage.py`, `path_guidance.py` and `control.py` have no ROS dependency and are unit-tested.
 
 ## Nodes
 
