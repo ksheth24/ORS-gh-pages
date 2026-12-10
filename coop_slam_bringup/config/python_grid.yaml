@@ -1,0 +1,32 @@
+# Known-pose LaserScan mapper (Gazebo ground-truth poses; not SLAM).
+# Inputs and frames read from stinger-software multi-vehicle
+python_grid:
+  ros__parameters:
+    scan_topic: /stinger/laser/scan # frame "lidar"
+    pose_topic: /ground_truth/stinger/odometry  # from gz OdometryPublisher
+    map_topic: /baseline/map # nav_msgs/OccupancyGrid output
+    map_frame: map # ground-truth odometry frame is published as this frame
+    body_frame: base_link # frame the ground-truth pose describes (model root link)
+    lidar_frame: "" # "" = use each scan's frame_id; set to drop other frames
+    publish_gt_tf: true # broadcast map to base_link from ground truth for RViz;
+    # set false if anything else gives base_link a parent (EKF)
+
+    # Grid bounds in the map frame: [origin, origin + width*resolution).
+    resolution: 0.1
+    origin_x: -50.0
+    origin_y: -50.0
+    width: 1000
+    height: 1000
+
+    # Log-odds (grid.MapConfig)
+    l_free: -0.4
+    l_occ: 0.9
+    l_min: -5.0
+    l_max: 5.0
+    occ_threshold: 0.5
+    clear_on_max_range: true
+
+    pose_timeout: 1.0 # seconds waiting for a pose newer than a scan before dropping it
+    publish_period: 1.0 # seconds between map publications (only when the map changed)
+    stats_period: 5.0 # seconds between counter logs
+    save_prefix: "" # overridden by the launch arg save_prefix:=<dir>/<name>
