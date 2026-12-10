@@ -17,6 +17,9 @@ setup(
     description='Mapping nodes for cooperative Stinger experiments.',
     license='TODO: License declaration',
     entry_points={
-        'console_scripts': [],
+        'console_scripts': [
+            'scan_to_cloud = coop_slam_mapping.scan_to_cloud:main',
+            'boat_mapping_relay = coop_slam_mapping.boat_mapping_relay:main',
+        ],
     },
 )
