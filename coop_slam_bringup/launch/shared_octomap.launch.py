@@ -1,13 +1,18 @@
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.conditions import LaunchConfigurationEquals
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
+from launch.conditions import IfCondition
+from launch.substitutions import (
+    EqualsSubstitution,
+    LaunchConfiguration,
+    PathJoinSubstitution,
+)
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
 
 
 def generate_launch_description() -> LaunchDescription:
     use_sim_time = LaunchConfiguration("use_sim_time")
+    pose_source = LaunchConfiguration("pose_source")
     share = FindPackageShare("coop_slam_bringup")
     params_file = PathJoinSubstitution([share, "config", "octomap.yaml"])
     rviz_config = PathJoinSubstitution([share, "config", "shared_octomap.rviz"])
@@ -21,8 +26,6 @@ def generate_launch_description() -> LaunchDescription:
     ]
     for boat in ("stinger", "stinger2"):
         namespace = f"mapping/{boat}"
-        pose_frame = f"{namespace}/base"
-        lidar_frame = f"{namespace}/lidar"
         ekf_frame_prefix = LaunchConfiguration(f"{boat}_ekf_frame_prefix")
         actions.extend([
             DeclareLaunchArgument(f"{boat}_ekf_frame_prefix", default_value=f"{boat}_"),
@@ -38,12 +41,11 @@ def generate_launch_description() -> LaunchDescription:
                 executable="ground_truth_tf",
                 namespace=namespace,
                 name="ground_truth_tf",
-                condition=LaunchConfigurationEquals("pose_source", "ground_truth"),
+                condition=IfCondition(EqualsSubstitution(pose_source, "ground_truth")),
                 output="screen",
                 parameters=[{
                     "use_sim_time": use_sim_time,
                     "odometry_topic": LaunchConfiguration(f"{boat}_odometry_topic"),
-                    "child_frame_override": pose_frame,
                 }],
             ),
             Node(
@@ -51,7 +53,7 @@ def generate_launch_description() -> LaunchDescription:
                 executable="align_odometry",
                 namespace=namespace,
                 name="align_odometry",
-                condition=LaunchConfigurationEquals("pose_source", "ekf"),
+                condition=IfCondition(EqualsSubstitution(pose_source, "ekf")),
                 output="screen",
                 parameters=[{
                     "use_sim_time": use_sim_time,
@@ -61,41 +63,14 @@ def generate_launch_description() -> LaunchDescription:
                 }],
             ),
             Node(
-                package="tf2_ros",
-                executable="static_transform_publisher",
-                namespace=namespace,
-                name="lidar_mount",
-                condition=LaunchConfigurationEquals("pose_source", "ground_truth"),
-                # Stinger tug's lidar is 0.1 m forward and 0.1 m above its base origin.
-                arguments=[
-                    "--x", "0.1", "--z", "0.1",
-                    "--frame-id", pose_frame, "--child-frame-id", lidar_frame,
-                ],
-            ),
-            Node(
                 package="coop_slam_mapping",
                 executable="scan_to_cloud",
                 namespace=namespace,
                 name="scan_to_cloud",
-                condition=LaunchConfigurationEquals("pose_source", "ground_truth"),
                 output="screen",
                 parameters=[params_file, {
                     "use_sim_time": use_sim_time,
                     "scan_topic": LaunchConfiguration(f"{boat}_scan_topic"),
-                    "cloud_frame_override": lidar_frame,
-                }],
-            ),
-            Node(
-                package="coop_slam_mapping",
-                executable="scan_to_cloud",
-                namespace=namespace,
-                name="scan_to_cloud",
-                condition=LaunchConfigurationEquals("pose_source", "ekf"),
-                output="screen",
-                parameters=[params_file, {
-                    "use_sim_time": use_sim_time,
-                    "scan_topic": LaunchConfiguration(f"{boat}_scan_topic"),
-                    "cloud_frame_override": [ekf_frame_prefix, "lidar"],
                 }],
             ),
         ])

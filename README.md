@@ -29,7 +29,7 @@ RViz displays the shared occupancy grid on `/baseline/map`. Drive each boat
 past a different obstacle and check that both obstacles appear in the same
 map. The launch uses each boat's ground-truth pose in the simulator's shared
 world coordinates and preserves each lidar's origin when tracing rays.
-It assumes the standard Stinger tug lidar mount for both boats.
+Publish each boat's URDF transforms so the mapper can locate its lidar.
 
 ### Map using each boat's EKF
 
@@ -51,11 +51,16 @@ TF for scan placement. To select simulator ground truth explicitly, run:
 ros2 launch coop_slam_bringup shared_octomap.launch.py pose_source:=ground_truth
 ```
 
-Ground truth is the default when `pose_source` is omitted.
+Ground truth is the default when `pose_source` is omitted. Both modes preserve
+the scan header's frame and use the boat's published URDF transforms. On a
+shared TF graph, each boat's scan frame must be globally unique and match its
+URDF frame. In EKF mode, set each `*_ekf_frame_prefix` to the corresponding
+boat's base and odometry frame prefix. In ground-truth mode, each odometry
+message's `child_frame_id` must match its boat's URDF base frame. Disable any
+EKF TF broadcaster for that base frame to avoid competing TF parents.
 
-EKF-mode bag replay also needs the estimated TF chain on `/tf` and
-`/tf_static`, or the sensor inputs and localization nodes to regenerate it.
-The ground-truth-only replay command below omits those inputs.
+Bag replay requires the matching URDF transforms. EKF replay also requires the
+estimated TF chain or the inputs and nodes to regenerate it.
 
 ### Ground-truth launch inputs and replay
 
@@ -69,12 +74,12 @@ the mapper, then run this from the directory containing the MCAP:
 
 ```bash
 ros2 bag play -s mcap two_boat_circles_20261113_0300_0.mcap --start-paused \
-  --topics /clock /stinger/laser/scan /stinger2/laser/scan \
+  --topics /clock /tf_static /stinger/laser/scan /stinger2/laser/scan \
   /ground_truth/stinger/odometry /ground_truth/stinger2/odometry
 ```
 
-Press Space when RViz is ready. The shared mapper builds its transforms from
-ground-truth odometry and the lidar mounts.
+Press Space when RViz is ready. If the recording lacks matching scan frame IDs
+or URDF mount transforms, use a recording with those inputs.
 
 ## Switching from ros-tutorial
 
